@@ -48,6 +48,8 @@ enum StockMovementType {
   SALE_RETURN
   ADJUSTMENT
   DAMAGE
+  TRANSFER_OUT
+  TRANSFER_IN
 }
 
 enum LedgerEntryType {
@@ -83,20 +85,21 @@ model Business {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
-  branches      Branch[]
-  roles         Role[]
-  users         User[]
-  categories    Category[]
-  brands        Brand[]
-  products      Product[]
-  suppliers     Supplier[]
-  customers     Customer[]
-  purchases     Purchase[]
-  sales         Sale[]
-  expenses      Expense[]
-  notifications Notification[]
-  auditLogs     AuditLog[]
-  syncRecords   SyncRecord[]
+  branches       Branch[]
+  stockTransfers StockTransfer[]
+  roles          Role[]
+  users          User[]
+  categories     Category[]
+  brands         Brand[]
+  products       Product[]
+  suppliers      Supplier[]
+  customers      Customer[]
+  purchases      Purchase[]
+  sales          Sale[]
+  expenses       Expense[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  syncRecords    SyncRecord[]
 }
 
 model Branch {
@@ -120,6 +123,8 @@ model Branch {
   cashRegisters CashRegister[]
   expenses      Expense[]
   productPrices ProductPrice[]
+  transfersOut  StockTransfer[] @relation("TransfersOut")
+  transfersIn   StockTransfer[] @relation("TransfersIn")
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -157,19 +162,19 @@ model RolePermission {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  businessId   String    @db.Uuid
-  branchId     String?   @db.Uuid // null = access to all branches (owner/admin level)
-  roleId       String    @db.Uuid
-  email        String    @db.VarChar(254)
-  name         String    @db.VarChar(120)
+  id                  String    @id @default(uuid()) @db.Uuid
+  businessId          String    @db.Uuid
+  branchId            String?   @db.Uuid // null = access to all branches (owner/admin level)
+  roleId              String    @db.Uuid
+  email               String    @db.VarChar(254)
+  name                String    @db.VarChar(120)
   passwordHash        String    @db.VarChar(255)
   isActive            Boolean   @default(true)
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime? @db.Timestamptz(6)
   lastLoginAt         DateTime? @db.Timestamptz(6)
-  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt    DateTime  @updatedAt @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
 
   business      Business       @relation(fields: [businessId], references: [id], onDelete: Restrict)
   branch        Branch?        @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -250,16 +255,17 @@ model Product {
   createdAt     DateTime @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime @updatedAt @db.Timestamptz(6)
 
-  business      Business        @relation(fields: [businessId], references: [id], onDelete: Restrict)
-  category      Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  brand         Brand?          @relation(fields: [brandId], references: [id], onDelete: SetNull)
-  barcodes      Barcode[]
-  prices        ProductPrice[]
-  inventory     Inventory[]
-  batches       Batch[]
-  stockMoves    StockMovement[]
-  purchaseItems PurchaseItem[]
-  saleItems     SaleItem[]
+  business       Business        @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  category       Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brand          Brand?          @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  barcodes       Barcode[]
+  prices         ProductPrice[]
+  inventory      Inventory[]
+  batches        Batch[]
+  stockTransfers StockTransfer[]
+  stockMoves     StockMovement[]
+  purchaseItems  PurchaseItem[]
+  saleItems      SaleItem[]
 
   @@unique([businessId, sku])
   @@index([businessId, name])
@@ -326,6 +332,29 @@ model Batch {
 
   @@unique([branchId, productId, batchNumber])
   @@index([branchId, expiryDate])
+}
+
+/// A stock move between two branches. Both legs are posted in one transaction as TRANSFER_OUT and TRANSFER_IN movements.
+model StockTransfer {
+  id           String   @id @default(uuid()) @db.Uuid
+  businessId   String   @db.Uuid
+  clientUuid   String?  @db.Uuid
+  fromBranchId String   @db.Uuid
+  toBranchId   String   @db.Uuid
+  productId    String   @db.Uuid
+  quantity     Decimal  @db.Decimal(12, 3)
+  note         String?  @db.VarChar(255)
+  createdById  String?  @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  fromBranch Branch   @relation("TransfersOut", fields: [fromBranchId], references: [id], onDelete: Restrict)
+  toBranch   Branch   @relation("TransfersIn", fields: [toBranchId], references: [id], onDelete: Restrict)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, clientUuid])
+  @@index([fromBranchId, createdAt])
+  @@index([toBranchId, createdAt])
 }
 
 model StockMovement {

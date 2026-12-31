@@ -3,7 +3,7 @@ import type { Database } from '../../database/prisma.js';
 import { AppError } from '../../common/errors/app-error.js';
 import type { AuthPrincipal } from '../auth/auth.types.js';
 import type { AuditService } from '../audit/audit.service.js';
-import { resolveBranch } from '../../common/branch-scope.js';
+import { resolveBranch, resolveBranchForRead } from '../../common/branch-scope.js';
 import { applyStockChange } from './stock-ledger.js';
 import type { z } from 'zod';
 import type { AdjustmentInput, expiringQuery, movementsQuery, reorderLevelSchema, stockQuery } from './inventory.schemas.js';
@@ -29,8 +29,12 @@ export class InventoryService {
     return resolveBranch(this.db, actor, requested);
   }
 
+  resolveBranchForRead(actor: AuthPrincipal, requested?: string | null): Promise<string> {
+    return resolveBranchForRead(this.db, actor, requested);
+  }
+
   async listStock(actor: AuthPrincipal, query: z.infer<typeof stockQuery>) {
-    const branchId = await this.resolveBranch(actor, query.branchId);
+    const branchId = await this.resolveBranchForRead(actor, query.branchId);
     const productFilter: Prisma.ProductWhereInput = {
       businessId: actor.businessId,
       ...(query.q
@@ -172,7 +176,7 @@ export class InventoryService {
   }
 
   async listMovements(actor: AuthPrincipal, query: z.infer<typeof movementsQuery>) {
-    const branchId = await this.resolveBranch(actor, query.branchId);
+    const branchId = await this.resolveBranchForRead(actor, query.branchId);
     const where: Prisma.StockMovementWhereInput = {
       branchId,
       product: { businessId: actor.businessId },
@@ -208,7 +212,7 @@ export class InventoryService {
 
   /** Batches with stock left whose expiry falls within `days` (expired batches included). */
   async listExpiringBatches(actor: AuthPrincipal, query: z.infer<typeof expiringQuery>) {
-    const branchId = await this.resolveBranch(actor, query.branchId);
+    const branchId = await this.resolveBranchForRead(actor, query.branchId);
     const today = new Date();
     const cutoff = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + query.days));
     const rows = await this.db.batch.findMany({

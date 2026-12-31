@@ -13,6 +13,10 @@ import { errorHandler, notFoundHandler } from './common/middleware/error-handler
 import { authenticate as authenticateMiddleware } from './common/middleware/authorization.js';
 import type { Database } from './database/prisma.js';
 import { createOcrRouter } from './modules/ocr/ocr.routes.js';
+import { BranchesService } from './modules/branches/branches.service.js';
+import { createBranchesRouter } from './modules/branches/branches.routes.js';
+import { TransfersService } from './modules/transfers/transfers.service.js';
+import { createTransfersRouter } from './modules/transfers/transfers.routes.js';
 import { TesseractEngine, type OcrEngine } from './modules/ocr/ocr.engine.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { HealthService, type HealthCheck } from './modules/health/health.service.js';
@@ -158,4 +162,6 @@ function mountPersistenceModules(app: Express, config: AppConfig, db: Database, 
   );
   app.use(API_PREFIX, createSyncRouter(new SyncService(db), authenticate));
   app.use(API_PREFIX, createOcrRouter(ocr ?? new TesseractEngine(), authenticate));
+  app.use(API_PREFIX, createBranchesRouter(new BranchesService(db, audit), authenticate));
+  app.use(API_PREFIX, createTransfersRouter(new TransfersService(db, audit), authenticate));
 }

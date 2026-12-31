@@ -13,6 +13,6 @@
 | 9 | Owner mobile application | Done (dashboard with sales, estimated profit, stock value, receivables and payables; sales by day; profit, expenses and GST summary; each card loads independently and shows a note when the account cannot read it; owner app 12 tests) |
 | 10 | Offline synchronisation | Done (idempotent push of sales and stock changes with per-entry outcomes; server-side review queue with retry and dismiss; cursor pulls of products and customers; till outbox with automatic retry up to five attempts and a periodic sync; backend 116 integration and 46 unit tests; POS 60 tests) |
 | 11 | OCR and premium features | Partly done: invoice OCR endpoint (Tesseract, suggestions only, nothing saved); owner-app premium features not started |
-| 12 | Multi-branch support | Planned |
+| 12 | Multi-branch support | Done (branch management API for owners; closing a branch blocks new activity there; stock transfers between branches posted as two linked legs in one transaction, with batch-aware FIFO and deadlock-safe locking; backend 140 integration and 57 unit tests) |
 | 13 | Testing and security hardening | Planned |
 | 14 | GitHub Actions deployment and Hostinger VPS rollout | Planned |

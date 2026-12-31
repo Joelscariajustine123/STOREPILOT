@@ -112,6 +112,25 @@ catalogue is in `backend/src/database/seed-catalog.ts`.
 
 | POST | `/api/v1/ocr/purchase-invoice` | `purchase:write` | Reads a supplier invoice photo (raw body, `image/png` or `image/jpeg`, max 8 MB) and returns the recognised text with suggested invoice number, date and total. Saves nothing. 503 `OCR_UNAVAILABLE` if Tesseract is not installed |
 
+### Branches and stock transfers
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/branches` | signed in | Branches of the business (a branch account sees only its own) |
+| GET | `/api/v1/branches/{id}` | signed in | One branch |
+| POST | `/api/v1/branches` | `branch:manage` (owners) | Open a branch. `code` is unique per business |
+| PATCH | `/api/v1/branches/{id}` | `branch:manage` (owners) | Change name, address, phone, or set `status` to `ACTIVE` or `INACTIVE` |
+| POST | `/api/v1/stock-transfers` | `inventory:adjust` | Send stock from one branch to another. Both legs post in one step. Idempotent on `clientUuid` |
+| GET | `/api/v1/stock-transfers` | `inventory:adjust` | Transfers, filtered by `branchId` (matches sending or receiving branch) |
+
+Transfer rules: a branch account may only send out of its own branch; both branches must be `ACTIVE`
+(409 `BRANCH_INACTIVE` otherwise); a quantity above the stock held is refused with 409 `INSUFFICIENT_STOCK`
+and nothing moves. Batch-tracked products leave the earliest-expiring batches first and arrive with the
+same batch number and expiry.
+
+A closed branch refuses new stock, sales, purchases, cash and expense writes with 409 `BRANCH_INACTIVE`.
+Reads of its stock and history still work.
+
 ### OCR suggestions
 
 The suggestion is a starting point. Each field is `null` when the text does not make it clear, and

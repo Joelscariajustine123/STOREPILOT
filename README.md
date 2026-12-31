@@ -13,7 +13,7 @@ owner mobile app, and a Node.js/PostgreSQL backend that both applications share.
 | POS application | `apps/storepilot_pos` | Windows desktop | Phase 5 (desktop billing on the local database) |
 | Owner application | `apps/storepilot_owner` | Android, iOS | Phase 4 (sign-in gating, dashboard shell) |
 | Shared Flutter core | `packages/storepilot_core` | Dart package | Phase 4 (auth, networking, money, theme, shared login) |
-| Backend API | `backend` | Node.js 22, TypeScript, Express, Prisma | Phase 11 (auth, RBAC, users, catalogue, inventory, suppliers, purchases, customers, finance, reports, offline sync, invoice OCR) |
+| Backend API | `backend` | Node.js 22, TypeScript, Express, Prisma | Phase 12 (auth, RBAC, users, catalogue, inventory, suppliers, purchases, customers, finance, reports, offline sync, invoice OCR, multi-branch) |
 | Infrastructure | `infrastructure` | Docker Compose, Nginx | Phase 1 |
 | Documentation | `docs` | Markdown | Phase 1 |
 
