@@ -14,5 +14,5 @@
 | 10 | Offline synchronisation | Done (idempotent push of sales and stock changes with per-entry outcomes; server-side review queue with retry and dismiss; cursor pulls of products and customers; till outbox with automatic retry up to five attempts and a periodic sync; backend 116 integration and 46 unit tests; POS 60 tests) |
 | 11 | OCR and premium features | Partly done: invoice OCR endpoint (Tesseract, suggestions only, nothing saved); owner-app premium features not started |
 | 12 | Multi-branch support | Done (branch management API for owners; closing a branch blocks new activity there; stock transfers between branches posted as two linked legs in one transaction, with batch-aware FIFO and deadlock-safe locking; backend 140 integration and 57 unit tests) |
-| 13 | Testing and security hardening | Planned |
+| 13 | Testing and security hardening | Done (security suite of 17 tests: every route checked for authentication, tenant isolation, role boundaries, hostile input, response headers; invalid-id 500s fixed; Prisma advisory and local-database encryption left as decisions, see docs/security.md) |
 | 14 | GitHub Actions deployment and Hostinger VPS rollout | Planned |

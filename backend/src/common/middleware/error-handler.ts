@@ -31,6 +31,12 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
       return;
     }
 
+    // A path or query id that is not a valid UUID cannot match a record. Prisma reports it as P2023.
+    if ((err as { code?: unknown }).code === 'P2023' || (err as { code?: unknown }).code === 'P2025') {
+      res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Resource not found' } });
+      return;
+    }
+
     // Body-parser and similar errors carry an HTTP status; surface it without leaking internals.
     const status = (err as { status?: number }).status;
     if (typeof status === 'number' && status >= 400 && status < 500) {
