@@ -89,3 +89,16 @@ All business records carry `business_id`; branch-scoped records also carry
 - Helmet headers, CORS allow-list, request rate limiting, 1 MB JSON body limit.
 - Zod validation on all inputs; Prisma parameterised queries (no raw SQL concatenation).
 - Secrets only via environment variables or GitHub Secrets.
+
+### Phase 4 notes
+
+- `storepilot_core` holds everything both apps share: configuration, the typed
+  failure model, the Dio client with single-flight token refresh, secure session
+  storage, the auth repository and controller, `Money`, the theme and the shared
+  login and access-denied screens.
+- Each application wires its own router. The POS requires `billing:create`, the
+  owner dashboard requires `reports:read`. These checks only shape the UI; the
+  backend re-checks every request.
+- The POS database is Drift (SQLite). Money is stored as paise and GST as basis
+  points. The outbox table is the single source of truth for what still has to
+  reach the server.

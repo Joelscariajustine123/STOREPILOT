@@ -1,11 +1,16 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:storepilot_owner/app/owner_app.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:storepilot_core/storepilot_core.dart';
+import 'package:storepilot_owner/src/app/owner_app.dart';
 
 void main() {
-  testWidgets('Owner app boots to the scaffold screen', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: OwnerApp()));
+  testWidgets('the owner app builds and asks a signed-out user to sign in', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [sessionStorageProvider.overrideWithValue(InMemorySessionStorage())],
+      child: const OwnerApp(),
+    ));
     await tester.pumpAndSettle();
-    expect(find.text('StorePilot Owner - Phase 1 scaffold'), findsOneWidget);
+    expect(find.byKey(const Key('signIn')), findsOneWidget);
   });
 }

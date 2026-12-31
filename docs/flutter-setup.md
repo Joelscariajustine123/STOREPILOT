@@ -30,8 +30,58 @@ flutter analyze --fatal-infos
 flutter test
 ```
 
-Code generation (Freezed, JSON, Riverpod, Drift) from Phase 4:
+Code generation (Freezed, JSON, Drift) is required before analyze and test in every
+package. Generated `*.g.dart` and `*.freezed.dart` files are git-ignored, so run this
+after a fresh clone and after changing a model or table:
 
 ```bash
 dart run build_runner build --delete-conflicting-outputs
 ```
+
+Run it in `packages/storepilot_core`, `apps/storepilot_pos` and `apps/storepilot_owner`.
+CI runs the same step in each matrix job.
+
+## Phase 4 layout
+
+```
+packages/storepilot_core/lib/src/
+  auth/        Session model, permission keys, AuthRepository, SessionController,
+               secure and in-memory session storage, Riverpod providers
+  errors/      Typed Failure hierarchy and Result (Ok / Err)
+  money/       Money as integer paise, decimal parsing, Indian digit grouping
+  network/     ApiClient (Dio), endpoints, error-envelope to Failure mapping
+  presentation/ Shared LoginScreen, SplashScreen, AccessDeniedScreen
+  theme/       Brand colours and buildStorePilotTheme(Brightness)
+apps/storepilot_pos/lib/src/
+  data/local/  Drift database (schema v1), tables, DAOs (products, outbox, sales)
+  data/repositories/  ProductRepository, SalesRepository (idempotent), SyncQueueRepository
+  domain/      OutboxStatus state machine, SaleDraft validation, sync payload mapping
+  app/         Routing gated on billing:create, Riverpod providers
+apps/storepilot_owner/lib/src/
+  app/         Routing gated on reports:read, owner app shell
+  features/    Dashboard placeholder
+```
+
+Both apps use `package:material_ui/material_ui.dart` instead of
+`package:flutter/material.dart`, which the Flutter 3.50 SDK marks as deprecated;
+CI runs `flutter analyze --fatal-infos`.
+
+Money is handled as integer paise and quantities as integer thousandths; the API
+sends decimal strings, converted at the boundary.
+
+Tokens are stored with `flutter_secure_storage` (Windows Credential Manager,
+Android Keystore, iOS Keychain). A cached session restores offline; the access token
+is renewed on the first 401 with one shared refresh request. Only an explicit
+refresh rejection ends the session; a network error keeps it.
+
+## Offline sales (POS)
+
+`SalesRepository.recordSale` validates the bill, then in one transaction writes the
+sale, its lines and payments, deducts local stock and enqueues an outbox entry.
+Saving the same client UUID twice returns the first result and creates nothing new.
+
+Outbox states: `pending` to `processing`, then `synced` (terminal), `failed` or
+`requiresReview`; `failed` and `requiresReview` may return to `pending`. Every
+transition runs in a transaction that checks the expected current state, so two
+workers cannot claim the same entry, and writes a sync log entry. Rows are kept
+after synchronisation. The network sync engine arrives in Phase 10.

@@ -10,9 +10,9 @@ owner mobile app, and a Node.js/PostgreSQL backend that both applications share.
 
 | Component | Path | Platform | Status |
 |---|---|---|---|
-| POS application | `apps/storepilot_pos` | Windows desktop | Phase 1 scaffold |
-| Owner application | `apps/storepilot_owner` | Android, iOS | Phase 1 scaffold |
-| Shared Flutter core | `packages/storepilot_core` | Dart package | Phase 1 scaffold |
+| POS application | `apps/storepilot_pos` | Windows desktop | Phase 4 (local Drift database, outbox, sign-in gating) |
+| Owner application | `apps/storepilot_owner` | Android, iOS | Phase 4 (sign-in gating, dashboard shell) |
+| Shared Flutter core | `packages/storepilot_core` | Dart package | Phase 4 (auth, networking, money, theme, shared login) |
 | Backend API | `backend` | Node.js 22, TypeScript, Express, Prisma | Phase 3 (auth, RBAC, users) |
 | Infrastructure | `infrastructure` | Docker Compose, Nginx | Phase 1 |
 | Documentation | `docs` | Markdown | Phase 1 |

@@ -5,4 +5,7 @@ abstract final class ApiEndpoints {
   static const String login = '$version/auth/login';
   static const String refresh = '$version/auth/refresh';
   static const String logout = '$version/auth/logout';
+  static const String me = '$version/auth/me';
+  static const String users = '$version/users';
+  static const String roles = '$version/roles';
 }

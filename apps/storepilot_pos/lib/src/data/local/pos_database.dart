@@ -1,0 +1,45 @@
+import 'dart:io';
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import '../../domain/enums.dart';
+import 'daos/outbox_dao.dart';
+import 'daos/product_dao.dart';
+import 'daos/sales_dao.dart';
+import 'tables.dart';
+
+part 'pos_database.g.dart';
+
+/// Offline store for the POS. Every bill is written here first; the outbox
+/// then delivers it to the server once a connection is available.
+@DriftDatabase(
+  tables: [Products, ProductBarcodes, StockLevels, Customers, Sales, SaleItems, SalePayments, OutboxEntries, SyncLogs],
+  daos: [ProductDao, OutboxDao, SalesDao],
+)
+class PosDatabase extends _$PosDatabase {
+  PosDatabase(super.executor);
+
+  /// Opens the on-disk database in the application support directory.
+  factory PosDatabase.onDisk() => PosDatabase(LazyDatabase(() async {
+        final dir = await getApplicationSupportDirectory();
+        return NativeDatabase.createInBackground(File(p.join(dir.path, 'storepilot_pos.sqlite')));
+      }));
+
+  /// In-memory database for tests.
+  factory PosDatabase.inMemory() => PosDatabase(NativeDatabase.memory());
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          // Future schema changes add explicit steps here, e.g. if (from < 2) { ... }
+        },
+        beforeOpen: (details) async {
+          await customStatement('PRAGMA foreign_keys = ON');
+        },
+      );
+}

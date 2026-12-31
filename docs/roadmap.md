@@ -5,7 +5,7 @@
 | 1 | Repository and project architecture | Done |
 | 2 | PostgreSQL schema (Prisma) and Node.js backend core | Done (schema, migrations, RBAC seed, database health, integration tests) |
 | 3 | Authentication and role permissions | Done (login, rotating refresh tokens, lockout, RBAC, user administration) |
-| 4 | Flutter shared architecture and local database (Drift) | Planned |
+| 4 | Flutter shared architecture and local database (Drift) | Done (core: failures, Dio client with single-flight refresh, secure session, auth repository, Money, theme, shared login; POS: Drift schema v1, outbox state machine, sales and product repositories, gated routing; Owner: gated routing and sign-in flow; 55 Flutter tests) |
 | 5 | Desktop POS billing | Planned |
 | 6 | Product and inventory management | Planned |
 | 7 | Purchase, supplier and customer modules | Planned |
