@@ -3,6 +3,8 @@ import type { Database } from '../../database/prisma.js';
 import { AppError } from '../../common/errors/app-error.js';
 import type { AuthPrincipal } from '../auth/auth.types.js';
 import type { AuditService } from '../audit/audit.service.js';
+import { resolveBranch } from '../../common/branch-scope.js';
+import { applyStockChange } from './stock-ledger.js';
 import type { z } from 'zod';
 import type { AdjustmentInput, expiringQuery, movementsQuery, reorderLevelSchema, stockQuery } from './inventory.schemas.js';
 
@@ -23,18 +25,8 @@ export class InventoryService {
    * A branch-scoped user always works in their own branch. An unrestricted user must
    * name the branch. The branch must belong to the caller's business.
    */
-  async resolveBranch(actor: AuthPrincipal, requested?: string | null): Promise<string> {
-    if (actor.branchId) {
-      if (requested && requested !== actor.branchId) throw AppError.forbidden();
-      return actor.branchId;
-    }
-    if (!requested) throw AppError.badRequest('branchId is required for this account');
-    const branch = await this.db.branch.findFirst({
-      where: { id: requested, businessId: actor.businessId },
-      select: { id: true },
-    });
-    if (!branch) throw AppError.notFound('Branch not found');
-    return branch.id;
+  resolveBranch(actor: AuthPrincipal, requested?: string | null): Promise<string> {
+    return resolveBranch(this.db, actor, requested);
   }
 
   async listStock(actor: AuthPrincipal, query: z.infer<typeof stockQuery>) {
@@ -110,77 +102,46 @@ export class InventoryService {
 
     const expiry = input.expiryDate ? new Date(`${input.expiryDate}T00:00:00.000Z`) : null;
 
-    const result = await this.db.$transaction(async (tx) => {
-      const inventory = await tx.inventory.upsert({
-        where: { branchId_productId: { branchId, productId: product.id } },
-        create: { branchId, productId: product.id, quantity: 0 },
-        update: {},
-      });
-      await tx.$queryRaw`SELECT "id" FROM "Inventory" WHERE "id" = ${inventory.id}::uuid FOR UPDATE`;
-      const locked = await tx.inventory.findUniqueOrThrow({ where: { id: inventory.id } });
-
-      let batchId: string | null = null;
-      if (product.trackBatches && input.batchNumber) {
-        const key = { branchId_productId_batchNumber: { branchId, productId: product.id, batchNumber: input.batchNumber } };
-        let batch = await tx.batch.findUnique({ where: key });
-        if (!batch) {
-          if (delta.isNegative()) throw new AppError(409, 'INSUFFICIENT_BATCH_STOCK', `Batch ${input.batchNumber} has no stock`);
-          batch = await tx.batch.create({
-            data: { branchId, productId: product.id, batchNumber: input.batchNumber, expiryDate: expiry, quantity: 0 },
-          });
-        }
-        const nextBatch = batch.quantity.plus(delta);
-        if (nextBatch.isNegative()) {
-          throw new AppError(409, 'INSUFFICIENT_BATCH_STOCK', `Batch ${input.batchNumber} does not have enough stock`);
-        }
-        await tx.batch.update({ where: { id: batch.id }, data: { quantity: nextBatch } });
-        batchId = batch.id;
-      }
-
-      const next = locked.quantity.plus(delta);
-      if (next.isNegative()) {
-        throw new AppError(409, 'INSUFFICIENT_STOCK', `Not enough stock of ${product.sku} for this adjustment`);
-      }
-      await tx.inventory.update({ where: { id: inventory.id }, data: { quantity: next } });
-
-      const movement = await tx.stockMovement.create({
-        data: {
-          branchId,
-          productId: product.id,
-          batchId,
-          type: input.type as StockMovementType,
-          quantityDelta: delta,
-          note: input.note ?? null,
-          createdById: actor.userId,
-        },
-      });
-      return { movement, quantity: next };
-    });
+    const result = await this.db.$transaction((tx) =>
+      applyStockChange(tx, {
+        branchId,
+        productId: product.id,
+        productSku: product.sku,
+        trackBatches: product.trackBatches,
+        type: input.type as StockMovementType,
+        quantityDelta: delta,
+        batchNumber: input.batchNumber ?? null,
+        expiryDate: expiry,
+        note: input.note ?? null,
+        createdById: actor.userId,
+      }),
+    );
+    const quantityAfter = result.quantity;
 
     await this.audit.record({
       businessId: actor.businessId,
       userId: actor.userId,
       action: 'inventory.adjust',
       entityType: 'StockMovement',
-      entityId: result.movement.id,
+      entityId: result.movementId,
       after: {
         productId: product.id,
         branchId,
         type: input.type,
         quantityDelta: delta.toFixed(3),
         batchNumber: input.batchNumber ?? null,
-        quantityAfter: result.quantity.toFixed(3),
+        quantityAfter: quantityAfter.toFixed(3),
       },
       ipAddress: ip,
     });
 
     return {
-      movementId: result.movement.id,
+      movementId: result.movementId,
       productId: product.id,
       branchId,
       type: input.type,
       quantityDelta: delta.toFixed(3),
-      quantity: result.quantity.toFixed(3),
+      quantity: quantityAfter.toFixed(3),
     };
   }
 

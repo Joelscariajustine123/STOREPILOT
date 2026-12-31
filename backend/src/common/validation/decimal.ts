@@ -39,3 +39,9 @@ export function compareMoney(a: string, b: string): number {
 }
 
 export const boolQuery = z.enum(['true', 'false']).transform((value) => value === 'true');
+
+/** Money strictly greater than zero. */
+export const positiveMoney = moneyAmount.refine((value) => Number(value) > 0, 'Amount must be greater than zero');
+
+/** Quantity strictly greater than zero. */
+export const positiveQuantity = quantityAmount.refine((value) => Number(value) > 0, 'Quantity must be greater than zero');

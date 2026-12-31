@@ -27,6 +27,12 @@ import { ProductsService } from './modules/products/products.service.js';
 import { createProductsRouter } from './modules/products/products.routes.js';
 import { InventoryService } from './modules/inventory/inventory.service.js';
 import { createInventoryRouter } from './modules/inventory/inventory.routes.js';
+import { SuppliersService } from './modules/suppliers/suppliers.service.js';
+import { createSuppliersRouter } from './modules/suppliers/suppliers.routes.js';
+import { PurchasesService } from './modules/purchases/purchases.service.js';
+import { createPurchasesRouter } from './modules/purchases/purchases.routes.js';
+import { CustomersService } from './modules/customers/customers.service.js';
+import { createCustomersRouter } from './modules/customers/customers.routes.js';
 import { buildOpenApiDocument } from './docs/openapi.js';
 
 export { API_PREFIX };
@@ -125,4 +131,8 @@ function mountPersistenceModules(app: Express, config: AppConfig, db: Database):
 
   const inventoryService = new InventoryService(db, audit);
   app.use(API_PREFIX, createInventoryRouter(inventoryService, authenticate));
+
+  app.use(API_PREFIX, createSuppliersRouter(new SuppliersService(db, audit), authenticate));
+  app.use(API_PREFIX, createPurchasesRouter(new PurchasesService(db, audit), authenticate));
+  app.use(API_PREFIX, createCustomersRouter(new CustomersService(db, audit), authenticate));
 }

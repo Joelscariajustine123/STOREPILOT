@@ -1,14 +1,6 @@
 import { z } from 'zod';
 import { boolQuery, quantityAmount, signedQuantity } from '../../common/validation/decimal.js';
-
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the YYYY-MM-DD format')
-  .refine((value) => {
-    // Date.parse rolls over impossible days (02-30 becomes 03-02), so round-trip the value instead.
-    const parsed = new Date(`${value}T00:00:00.000Z`);
-    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-  }, 'Not a valid calendar date');
+import { isoDate } from '../../common/validation/dates.js';
 
 export const stockQuery = z.object({
   branchId: z.uuid().optional(),

@@ -76,6 +76,33 @@ catalogue is in `backend/src/database/seed-catalog.ts`.
 | PUT | `/api/v1/inventory/reorder-level` | `inventory:adjust` | Set the reorder level for a product in a branch |
 | GET | `/api/v1/inventory/movements` | `inventory:read` | Movement ledger, newest first (`branchId`, `productId`, paging) |
 | GET | `/api/v1/inventory/batches/expiring` | `inventory:read` | Batches with stock expiring within `days` (default 30), soonest first |
+| GET | `/api/v1/suppliers` | `supplier:write` | Paged suppliers with the amount payable to each |
+| POST | `/api/v1/suppliers` | `supplier:write` | Create a supplier with optional opening balance (201) |
+| GET | `/api/v1/suppliers/{id}` | `supplier:write` | One supplier with payable balance |
+| PATCH | `/api/v1/suppliers/{id}` | `supplier:write` | Update details or activation |
+| POST | `/api/v1/suppliers/{id}/payments` | `supplier:write` | Pay against a received invoice (`purchaseId`) or on account (201) |
+| GET | `/api/v1/purchases` | `purchase:write` | Paged invoices (`branchId`, `supplierId`, `status`, `from`, `to`); branch accounts see their branch only |
+| POST | `/api/v1/purchases` | `purchase:write` | Record an invoice as an order (201). Optional `clientUuid` makes retries safe |
+| GET | `/api/v1/purchases/{id}` | `purchase:write` | One invoice with its lines |
+| POST | `/api/v1/purchases/{id}/receive` | `purchase:write` | Receive goods: posts stock (batch-aware) and makes the invoice payable. Only from ORDERED |
+| POST | `/api/v1/purchases/{id}/cancel` | `purchase:write` | Cancel an order that has not been received |
+| GET | `/api/v1/customers` | `customer:write` | Paged customers with outstanding balance |
+| POST | `/api/v1/customers` | `customer:write` | Create with credit limit (201); duplicate phone returns 409 |
+| GET | `/api/v1/customers/{id}` | `customer:write` | One customer with outstanding balance |
+| PATCH | `/api/v1/customers/{id}` | `customer:write` | Update details, credit limit or activation |
+| POST | `/api/v1/customers/{id}/collections` | `customer:write` | Record money received (201). Cannot exceed the outstanding balance |
+| GET | `/api/v1/customers/{id}/ledger` | `customer:write` | Credit ledger, newest first |
+
+Purchase GST is added on top of the discounted value (exclusive pricing). Each line is rounded to
+paise, half up. Invoice totals are sums of rounded lines.
+
+Ordered or cancelled purchases do not add to the supplier payable. Stock and payable change only on receive.
+Receiving a received purchase is refused, and a received purchase cannot be cancelled. Reversing a
+receipt needs a purchase-return flow, which is not in this phase.
+
+Supplier and customer endpoints do not have their own read permission yet; reads need the write permission.
+Credit sales that increase a customer balance are posted by billing when sync lands (Phase 10).
+The credit limit is stored now and enforced at that point.
 
 ### Money and quantities on the wire
 
