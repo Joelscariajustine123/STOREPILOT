@@ -1,0 +1,86 @@
+# Architecture
+
+## System overview
+
+```
+ ┌──────────────────────┐        ┌──────────────────────┐
+ │ StorePilot POS       │        │ StorePilot Owner     │
+ │ Flutter · Windows    │        │ Flutter · Android/iOS│
+ │ Drift (SQLite) local │        │                      │
+ └─────────┬────────────┘        └──────────┬───────────┘
+           │ REST (Dio) + Socket.IO          │ REST + Socket.IO
+           │ offline sync queue              │ push notifications
+           └──────────────┬──────────────────┘
+                          ▼
+              ┌──────────────────────────┐
+              │ Nginx (TLS, rate limit)  │  api.veinbit.com
+              └────────────┬─────────────┘
+                           ▼
+              ┌──────────────────────────┐
+              │ Node.js API (Express,    │  /api/v1/*
+              │ TypeScript, Socket.IO)   │
+              └────────────┬─────────────┘
+                           ▼
+              ┌──────────────────────────┐
+              │ PostgreSQL 16 (Prisma)   │  nightly pg_dump backups
+              └──────────────────────────┘
+```
+
+Both Flutter applications talk to the same backend and the same business database.
+
+## Backend
+
+Modular monolith. Every business module follows the same layout:
+
+```
+src/modules/<module>/
+  <module>.routes.ts       HTTP routing and OpenAPI annotations
+  <module>.controller.ts   Request/response mapping only
+  <module>.service.ts      Business rules
+  <module>.repository.ts   Persistence (where data access is non-trivial)
+  <module>.schemas.ts      Zod validation schemas
+```
+
+Cross-cutting code lives in `src/common/` (errors, middleware, logging) and
+configuration is validated once at boot in `src/config/env.ts`.
+
+Health checks are pluggable: each module registers `HealthCheck` items so the
+`/api/v1/health` endpoint reports dependency status without exposing internals.
+
+## Flutter applications
+
+Feature-first Clean Architecture. Each feature is split into:
+
+```
+lib/features/<feature>/
+  data/           Data sources, DTOs, repository implementations
+  domain/         Entities, repository contracts, use cases
+  presentation/   Screens, widgets, Riverpod providers
+```
+
+Shared code goes into `packages/storepilot_core` so business rules and
+design tokens are never duplicated between the POS and Owner apps.
+Dependency injection and state use Riverpod; navigation uses GoRouter with
+role-specific route tables per application entry point.
+
+## Offline-first synchronisation (Phase 10)
+
+- The POS writes every transaction to local Drift/SQLite first.
+- Each transaction carries a client-generated UUID used as an idempotency key.
+- A pending-sync queue tracks statuses: `pending`, `processing`, `synced`,
+  `failed`, `requires_review`.
+- Local records are never deleted until the server confirms the sync.
+- The server treats repeated UUIDs as duplicates and returns the original result.
+
+## Data isolation
+
+All business records carry `business_id`; branch-scoped records also carry
+`branch_id`. Authorisation middleware enforces both for every request.
+
+## Security baseline
+
+- Passwords hashed with a modern adaptive algorithm (argon2id or bcrypt).
+- Short-lived JWT access tokens and rotating refresh tokens.
+- Helmet headers, CORS allow-list, request rate limiting, 1 MB JSON body limit.
+- Zod validation on all inputs; Prisma parameterised queries (no raw SQL concatenation).
+- Secrets only via environment variables or GitHub Secrets.

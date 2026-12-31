@@ -1,0 +1,35 @@
+# Deployment (Hostinger VPS)
+
+Target: Ubuntu LTS VPS, Docker Compose, Nginx reverse proxy, Let's Encrypt TLS,
+API at `api.veinbit.com`. Automated CI/CD is added in Phase 14; this page is the
+manual baseline it will automate.
+
+## One-time server preparation
+
+1. Create a non-root deploy user with SSH key authentication; disable password login.
+2. Enable the firewall: allow OpenSSH and Nginx Full; deny everything else.
+   ```bash
+   sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+   ```
+3. Install Docker Engine with the Compose plugin, and Nginx and certbot.
+4. Point the DNS `A` record for `api.veinbit.com` at the VPS.
+5. Copy `infrastructure/nginx/storepilot-api.conf` to `/etc/nginx/sites-available/`,
+   enable it, obtain the certificate with `certbot --nginx -d api.veinbit.com`,
+   then reload Nginx.
+6. Place `backend/.env` and `infrastructure/.env` on the server (not in Git).
+
+## Release steps
+
+```bash
+cd /opt/storepilot
+git pull --ff-only
+docker compose -f infrastructure/docker-compose.yml build backend
+docker compose -f infrastructure/docker-compose.yml up -d
+curl -fsS https://api.veinbit.com/api/v1/health
+```
+
+## Operations
+
+- Logs: `docker compose -f infrastructure/docker-compose.yml logs -f backend`
+- Backups: schedule `infrastructure/scripts/backup-postgres.sh` via cron.
+- Never expose PostgreSQL (port 5432) or the API container port (4000) publicly.

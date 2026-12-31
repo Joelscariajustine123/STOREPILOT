@@ -1,0 +1,57 @@
+# ---- Secrets and local environment (never commit) ----
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+key.properties
+
+# ---- Node / backend ----
+node_modules/
+backend/dist/
+backend/coverage/
+*.log
+npm-debug.log*
+
+# ---- Flutter / Dart ----
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+.pub-cache/
+build/
+*.g.dart.bak
+*.iml
+.idea/
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# ---- Platform build outputs ----
+android/.gradle/
+android/app/debug
+android/app/profile
+android/app/release
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+windows/flutter/ephemeral/
+macos/Flutter/ephemeral/
+linux/flutter/ephemeral/
+
+# ---- Local data, backups and scratch ----
+*.dump
+*.sqlite
+*.sqlite-journal
+backups/
+tmp/
+.DS_Store
+Thumbs.db
