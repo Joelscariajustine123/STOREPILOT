@@ -28,6 +28,24 @@ manual baseline it will automate.
    ```
    Seed the system roles first with `npm run db:seed` (same pattern, `migrate` image).
 
+## Server environment values
+
+Set these in `backend/.env` on the VPS. Replace every `<...>` value; never commit the file.
+
+```bash
+NODE_ENV=production
+PORT=4000
+LOG_LEVEL=info
+# Inside Docker Compose the database host is the service name `postgres`, not localhost.
+DATABASE_URL=postgresql://storepilot:<POSTGRES_PASSWORD>@postgres:5432/storepilot?schema=public
+JWT_ACCESS_SECRET=<at least 32 random characters, generated on the server>
+CORS_ORIGINS=<the web origins allowed to call the API, comma-separated>
+ENABLE_API_DOCS=false
+```
+
+`infrastructure/.env` holds `POSTGRES_PASSWORD` (same value as above) and `POSTGRES_DB`/`POSTGRES_USER`
+if they differ from the defaults. Generate the JWT secret with `openssl rand -base64 48`.
+
 ## Release steps
 
 ```bash
