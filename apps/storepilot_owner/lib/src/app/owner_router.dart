@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storepilot_core/storepilot_core.dart';
 import '../features/dashboard/owner_dashboard_screen.dart';
+import '../features/reports/reports_screen.dart';
+import '../features/sales/sales_screen.dart';
 
 /// Owner routing. The dashboard needs `reports:read`; everyone else sees AccessDenied.
 final Provider<GoRouter> ownerRouterProvider = Provider<GoRouter>((ref) {
@@ -32,6 +34,8 @@ final Provider<GoRouter> ownerRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/no-access', builder: (context, state) => const AccessDeniedScreen()),
       GoRoute(path: '/', builder: (context, state) => const OwnerDashboardScreen()),
+      GoRoute(path: '/sales', builder: (context, state) => const SalesScreen()),
+      GoRoute(path: '/reports', builder: (context, state) => const ReportsScreen()),
     ],
   );
 });

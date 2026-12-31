@@ -103,6 +103,14 @@ after synchronisation. The network sync engine arrives in Phase 10.
   `flutter run -d windows --dart-define=BILL_PREFIX=KOCHI1`.
 - Not in Phase 5: holding bills, returns, receipt printing and server sync (Phase 10).
 
+## Owner application (Phase 9)
+
+- Dashboard, sales by day, and profit and GST screens. All read-only, from `/api/v1/reports/*`.
+- Each dashboard card loads on its own. A 403 shows "Not available for your account" instead of an error.
+- Periods are "Today" and "This month" (UTC days, matching the API).
+- Cost of goods and net profit are estimates, labelled as such in the UI.
+- Not yet: push notifications, offline caching of reports, a custom date range, and CSV or PDF export.
+
 ## Products and stock (Phase 6)
 
 - The stock screen (`Products and stock`) lists active products with their local quantity.
