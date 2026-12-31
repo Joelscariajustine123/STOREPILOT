@@ -38,6 +38,14 @@ docker compose -f infrastructure/docker-compose.yml up -d
 curl -fsS https://api.veinbit.com/api/v1/health
 ```
 
+## Invoice OCR (Tesseract)
+
+The API image installs `tesseract-ocr` and the English language data (see `backend/Dockerfile`).
+The OCR test runs in CI after installing Tesseract on the runner; if Tesseract is missing it is
+skipped, not failed. The Alpine package names have not been checked by a real image build yet
+(the Docker daemon was unavailable in the build environment), so verify with
+`docker run --rm <image> tesseract --version` after the first build.
+
 ## Operations
 
 - Logs: `docker compose -f infrastructure/docker-compose.yml logs -f backend`

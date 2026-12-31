@@ -12,6 +12,8 @@ import type { Logger } from './common/logging/logger.js';
 import { errorHandler, notFoundHandler } from './common/middleware/error-handler.js';
 import { authenticate as authenticateMiddleware } from './common/middleware/authorization.js';
 import type { Database } from './database/prisma.js';
+import { createOcrRouter } from './modules/ocr/ocr.routes.js';
+import { TesseractEngine, type OcrEngine } from './modules/ocr/ocr.engine.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { HealthService, type HealthCheck } from './modules/health/health.service.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
@@ -46,6 +48,8 @@ export { API_PREFIX };
 export interface AppDependencies {
   /** Enables persistence-backed modules (auth, users). */
   db?: Database;
+  /** Invoice OCR engine. Defaults to the Tesseract command-line program. */
+  ocr?: OcrEngine;
   healthChecks?: HealthCheck[];
   version?: string;
 }
@@ -93,7 +97,7 @@ export function createApp(config: AppConfig, logger: Logger, deps: AppDependenci
   app.use(API_PREFIX, createHealthRouter(healthController));
 
   if (deps.db) {
-    mountPersistenceModules(app, config, deps.db);
+    mountPersistenceModules(app, config, deps.db, deps.ocr);
   }
 
   app.use(notFoundHandler());
@@ -102,7 +106,7 @@ export function createApp(config: AppConfig, logger: Logger, deps: AppDependenci
   return app;
 }
 
-function mountPersistenceModules(app: Express, config: AppConfig, db: Database): void {
+function mountPersistenceModules(app: Express, config: AppConfig, db: Database, ocr?: OcrEngine): void {
   if (!config.JWT_ACCESS_SECRET) {
     throw new Error('JWT_ACCESS_SECRET is required when a database is configured');
   }
@@ -153,4 +157,5 @@ function mountPersistenceModules(app: Express, config: AppConfig, db: Database):
     ),
   );
   app.use(API_PREFIX, createSyncRouter(new SyncService(db), authenticate));
+  app.use(API_PREFIX, createOcrRouter(ocr ?? new TesseractEngine(), authenticate));
 }

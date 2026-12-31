@@ -110,6 +110,15 @@ catalogue is in `backend/src/database/seed-catalog.ts`.
 | POST | `/api/v1/sync/records/{id}/retry` | `sync:manage` | Re-apply a record that needed review (409 unless it is awaiting review) |
 | POST | `/api/v1/sync/records/{id}/dismiss` | `sync:manage` | Stop a record that needed review from being applied; requires a reason |
 
+| POST | `/api/v1/ocr/purchase-invoice` | `purchase:write` | Reads a supplier invoice photo (raw body, `image/png` or `image/jpeg`, max 8 MB) and returns the recognised text with suggested invoice number, date and total. Saves nothing. 503 `OCR_UNAVAILABLE` if Tesseract is not installed |
+
+### OCR suggestions
+
+The suggestion is a starting point. Each field is `null` when the text does not make it clear, and
+`warnings` lists what was missing. The total prefers "Grand total", then "Amount payable", "Net amount",
+"Total amount" and "Total"; lines about subtotal, tax, GST and discount are never used as the total.
+Dates are read as day-first (`14/03/2026`) and impossible dates are rejected. PDFs are not accepted yet.
+
 ### Sync outcomes
 
 | Status | Meaning | What the till does |

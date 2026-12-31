@@ -1,3 +1,4 @@
+import type { OcrEngine } from '../../src/modules/ocr/ocr.engine.js';
 import request from 'supertest';
 import type { Express } from 'express';
 import type { PrismaClient } from '@prisma/client';
@@ -15,7 +16,7 @@ export interface Fixture {
 }
 
 /** Builds the app against the test database. Called once per test file. */
-export function buildFixture(): Fixture {
+export function buildFixture(options: { ocr?: OcrEngine } = {}): Fixture {
   const prisma = createTestClient();
   const config = loadConfig({
     NODE_ENV: 'test',
@@ -26,7 +27,7 @@ export function buildFixture(): Fixture {
     RATE_LIMIT_MAX: '10000',
     ENABLE_API_DOCS: 'false',
   });
-  const app = createApp(config, createLogger({ ...config, LOG_LEVEL: 'silent' }), { db: prisma });
+  const app = createApp(config, createLogger({ ...config, LOG_LEVEL: 'silent' }), { db: prisma, ocr: options.ocr });
   return { prisma, app };
 }
 

@@ -24,7 +24,9 @@ CMD ["npx", "prisma", "migrate", "deploy"]
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
-RUN addgroup -S storepilot && adduser -S storepilot -G storepilot
+# Tesseract reads supplier invoice photos (OCR). Not yet verified on this image; see docs/deployment.md.
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng \
+ && addgroup -S storepilot && adduser -S storepilot -G storepilot
 COPY --from=build --chown=storepilot:storepilot /app/node_modules ./node_modules
 COPY --from=build --chown=storepilot:storepilot /app/dist ./dist
 COPY --chown=storepilot:storepilot package.json ./
