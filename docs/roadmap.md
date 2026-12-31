@@ -11,7 +11,7 @@
 | 7 | Purchase, supplier and customer modules | Done (suppliers with payable balance and payments; purchase invoices with exclusive GST, receiving that posts batch-aware stock and payables in one locked transaction; customers with a credit ledger, collections capped at the outstanding balance and credit limits; backend 85 integration and 46 unit tests) |
 | 8 | Financial management and reports | Done (cash registers with expected-cash reconciliation; expenses; sales by day; GST summary by rate; profit and loss with estimated cost of goods; stock valuation; receivables and payables; backend 102 integration and 46 unit tests) |
 | 9 | Owner mobile application | Done (dashboard with sales, estimated profit, stock value, receivables and payables; sales by day; profit, expenses and GST summary; each card loads independently and shows a note when the account cannot read it; owner app 12 tests) |
-| 10 | Offline synchronisation | Planned |
+| 10 | Offline synchronisation | Done (idempotent push of sales and stock changes with per-entry outcomes; server-side review queue with retry and dismiss; cursor pulls of products and customers; till outbox with automatic retry up to five attempts and a periodic sync; backend 116 integration and 46 unit tests; POS 60 tests) |
 | 11 | OCR and premium features | Planned |
 | 12 | Multi-branch support | Planned |
 | 13 | Testing and security hardening | Planned |

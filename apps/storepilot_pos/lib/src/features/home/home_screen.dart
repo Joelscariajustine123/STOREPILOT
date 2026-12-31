@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storepilot_core/storepilot_core.dart';
+import '../../data/sync/sync_service.dart';
 import '../../app/pos_providers.dart';
+import '../../app/sync_providers.dart';
 
 /// POS start screen: signed-in identity, offline data counts and sync status.
 class PosHomeScreen extends ConsumerWidget {
@@ -40,6 +42,11 @@ class PosHomeScreen extends ConsumerWidget {
                   loading: () => const Text('Checking…'),
                   error: (_, __) => const Text('Unavailable'),
                 ),
+                trailing: TextButton(
+                  key: const Key('syncNow'),
+                  onPressed: () => _syncNow(context, ref),
+                  child: const Text('Sync now'),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -61,5 +68,18 @@ class PosHomeScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _syncNow(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final report = await ref.read(syncServiceProvider).syncOnce();
+    final text = switch (report) {
+      null => 'A sync is already running',
+      SyncReport(:final error?) => 'Offline: $error',
+      SyncReport(:final needsReview) when needsReview > 0 =>
+        '${report.synced} synced, $needsReview need review',
+      SyncReport() => 'Synced. Catalogue refreshed.',
+    };
+    messenger.showSnackBar(SnackBar(content: Text(text)));
   }
 }

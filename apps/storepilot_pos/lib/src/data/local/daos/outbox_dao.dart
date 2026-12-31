@@ -14,6 +14,12 @@ class OutboxDao extends DatabaseAccessor<PosDatabase> with _$OutboxDaoMixin {
   Future<OutboxEntry?> findByKey(String idempotencyKey) =>
       (select(outboxEntries)..where((e) => e.idempotencyKey.equals(idempotencyKey))).getSingleOrNull();
 
+  /// Failed entries that have not used up their attempts. They go back to pending on the next sync.
+  Future<List<OutboxEntry>> retryableFailed({required int maxAttempts}) => (select(outboxEntries)
+        ..where((e) => e.status.equalsValue(OutboxStatus.failed) & e.attempts.isSmallerThanValue(maxAttempts))
+        ..orderBy([(e) => OrderingTerm.asc(e.createdAt)]))
+      .get();
+
   Future<List<OutboxEntry>> pending({int limit = 50}) => (select(outboxEntries)
         ..where((e) => e.status.equalsValue(OutboxStatus.pending))
         ..orderBy([(e) => OrderingTerm.asc(e.createdAt)])

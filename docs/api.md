@@ -103,6 +103,26 @@ catalogue is in `backend/src/database/seed-catalog.ts`.
 | GET | `/api/v1/reports/stock-valuation` | `reports:read` | Stock on hand at purchase price, now |
 | GET | `/api/v1/reports/receivables` | `reports:read` | Customer balances owed. Unscoped accounts only |
 | GET | `/api/v1/reports/payables` | `reports:read` | Supplier balances owed. Unscoped accounts only |
+| POST | `/api/v1/sync/push` | per entry: `billing:create` (sale) or `inventory:adjust` (stock) | Send queued changes from a till. Each entry is keyed by its client UUID and applied at most once. Returns one outcome per entry |
+| GET | `/api/v1/sync/products` | `product:read` | Products changed since a cursor, with barcodes, MRP and selling price (`cursor`, `limit`) |
+| GET | `/api/v1/sync/customers` | `billing:create` | Customers changed since a cursor, with credit limit and outstanding balance |
+| GET | `/api/v1/sync/records` | `sync:manage` | Sync records, filtered by status (`status`, paging) |
+| POST | `/api/v1/sync/records/{id}/retry` | `sync:manage` | Re-apply a record that needed review (409 unless it is awaiting review) |
+| POST | `/api/v1/sync/records/{id}/dismiss` | `sync:manage` | Stop a record that needed review from being applied; requires a reason |
+
+### Sync outcomes
+
+| Status | Meaning | What the till does |
+|---|---|---|
+| `SYNCED` | Applied, or already applied | Marks the entry synced |
+| `REQUIRES_REVIEW` | A business rule refused it: stock short, credit over limit, totals inconsistent, bad payload | Marks it for review; the owner retries or dismisses |
+| `FAILED` | Not permitted for this account, or branch not allowed | Marks failed; not retried beyond the attempt limit |
+| `PENDING` | Transient server error | Marks failed; sent again on the next run |
+
+Sales are applied with their own offline timestamp. Batch-tracked products take stock from the
+earliest-expiring batch first, and a sale line that spans batches is split into one row per batch.
+A credit payment needs a customer and is refused if it would exceed the credit limit.
+Payments must add up to the grand total, and line taxes must add up to the tax total.
 
 Report notes:
 - Days are UTC. The business time zone is not stored yet.

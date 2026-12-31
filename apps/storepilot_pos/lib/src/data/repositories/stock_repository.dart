@@ -30,11 +30,13 @@ class ProductStock {
 /// Local stock on hand and manual adjustments. Every adjustment is queued for the server
 /// in the same transaction, so it is never lost if the till goes offline.
 class StockRepository {
-  StockRepository(this._db, {DateTime Function() clock = DateTime.now, Uuid? uuid})
-      : _clock = clock,
+  StockRepository(this._db, {required String branchId, DateTime Function() clock = DateTime.now, Uuid? uuid})
+      : _branchId = branchId,
+        _clock = clock,
         _uuid = uuid ?? const Uuid();
 
   final PosDatabase _db;
+  final String _branchId;
   final DateTime Function() _clock;
   final Uuid _uuid;
 
@@ -103,6 +105,7 @@ class StockRepository {
           payload: jsonEncode({
             'clientUuid': key,
             'productId': productId,
+            'branchId': _branchId,
             'type': type.apiValue,
             'quantityDelta': quantityToDecimal(deltaMilli),
             'note': note,

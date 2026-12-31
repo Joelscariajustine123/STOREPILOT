@@ -37,6 +37,8 @@ import { CashRegistersService } from './modules/finance/cash-registers.service.j
 import { ExpensesService } from './modules/finance/expenses.service.js';
 import { ReportsService } from './modules/finance/reports.service.js';
 import { createFinanceRouter } from './modules/finance/finance.routes.js';
+import { SyncService } from './modules/sync/sync.service.js';
+import { createSyncRouter } from './modules/sync/sync.routes.js';
 import { buildOpenApiDocument } from './docs/openapi.js';
 
 export { API_PREFIX };
@@ -150,4 +152,5 @@ function mountPersistenceModules(app: Express, config: AppConfig, db: Database):
       authenticate,
     ),
   );
+  app.use(API_PREFIX, createSyncRouter(new SyncService(db), authenticate));
 }

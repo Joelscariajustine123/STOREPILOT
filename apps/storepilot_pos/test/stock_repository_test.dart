@@ -11,7 +11,7 @@ void main() {
 
   setUp(() async {
     db = await seededDatabase();
-    stock = StockRepository(db, clock: () => DateTime.utc(2026, 1, 1, 10));
+    stock = StockRepository(db, branchId: 'branch-main', clock: () => DateTime.utc(2026, 1, 1, 10));
   });
 
   tearDown(() => db.close());

@@ -127,6 +127,15 @@ class OutboxEntries extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Key/value sync state, such as the pull cursor for products and customers.
+class SyncStates extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 class SyncLogs extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get entryId => text()();

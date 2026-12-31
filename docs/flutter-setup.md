@@ -103,6 +103,20 @@ after synchronisation. The network sync engine arrives in Phase 10.
   `flutter run -d windows --dart-define=BILL_PREFIX=KOCHI1`.
 - Not in Phase 5: holding bills, returns, receipt printing and server sync (Phase 10).
 
+## Offline sync (Phase 10)
+
+- The till sends its outbox to `POST /sync/push` every 60 seconds (set in `main.dart`) and on demand
+  (**Sync now** on the home screen). Only one run happens at a time.
+- Each outbox entry moves pending -> processing -> synced, requiresReview, or failed. Failed entries
+  return to pending on the next run, up to five attempts.
+- Products, barcodes and customers are pulled in pages from a saved cursor (table `SyncStates`,
+  schema version 3) and upserted locally.
+- Stock adjustments carry the branch they were made in.
+
+Not yet: an owner screen for review items (review is done through the API for now), background sync
+when the app is closed, and offline stock for batch-tracked products (adjustments for those go to review
+because the till does not record batches).
+
 ## Owner application (Phase 9)
 
 - Dashboard, sales by day, and profit and GST screens. All read-only, from `/api/v1/reports/*`.
