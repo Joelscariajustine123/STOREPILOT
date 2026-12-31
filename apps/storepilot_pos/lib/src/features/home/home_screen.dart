@@ -49,6 +49,14 @@ class PosHomeScreen extends ConsumerWidget {
               icon: const Icon(Icons.point_of_sale),
               label: const Text('New bill'),
             ),
+            const SizedBox(height: 12),
+            if (user?.can(Permissions.inventoryRead) ?? false)
+              OutlinedButton.icon(
+                key: const Key('openStock'),
+                onPressed: () => context.go('/products'),
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Products and stock'),
+              ),
           ],
         ),
       ),

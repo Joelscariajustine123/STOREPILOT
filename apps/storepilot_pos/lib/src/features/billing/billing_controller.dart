@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:storepilot_core/storepilot_core.dart';
 import 'package:uuid/uuid.dart';
+
+export '../../domain/quantity.dart' show formatQuantity;
 import '../../app/pos_providers.dart';
 import '../../data/local/pos_database.dart';
 import '../../domain/cart.dart';
@@ -117,9 +119,3 @@ class BillingController extends Notifier<BillingState> {
 final NotifierProvider<BillingController, BillingState> billingControllerProvider =
     NotifierProvider<BillingController, BillingState>(BillingController.new);
 
-/// Quantity in thousandths as shown to the cashier: 2 -> "2", 1.5 -> "1.5", 0.250 -> "0.25".
-String formatQuantity(int milli) {
-  final whole = milli ~/ 1000;
-  final fraction = (milli % 1000).toString().padLeft(3, '0').replaceFirst(RegExp(r'0+$'), '');
-  return fraction.isEmpty ? '$whole' : '$whole.$fraction';
-}

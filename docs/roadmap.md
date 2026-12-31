@@ -7,7 +7,7 @@
 | 3 | Authentication and role permissions | Done (login, rotating refresh tokens, lockout, RBAC, user administration) |
 | 4 | Flutter shared architecture and local database (Drift) | Done (core: failures, Dio client with single-flight refresh, secure session, auth repository, Money, theme, shared login; POS: Drift schema v1, outbox state machine, sales and product repositories, gated routing; Owner: gated routing and sign-in flow; 55 Flutter tests) |
 | 5 | Desktop POS billing | Done (cart with GST-inclusive pricing and round-off, barcode and search, line discounts, split payments, gap-free bill numbers, offline checkout; 42 POS tests) |
-| 6 | Product and inventory management | Planned |
+| 6 | Product and inventory management | Done (backend: categories, brands, products with barcodes and price history, stock per branch with locked adjustments, batches and expiry, reorder levels, movement ledger; POS: stock screen with low-stock filter and offline adjustments queued for sync; backend 61 integration and 41 unit tests, POS 52 tests) |
 | 7 | Purchase, supplier and customer modules | Planned |
 | 8 | Financial management and reports | Planned |
 | 9 | Owner mobile application | Planned |

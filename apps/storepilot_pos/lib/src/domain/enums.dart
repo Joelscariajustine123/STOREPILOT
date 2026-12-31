@@ -26,3 +26,13 @@ enum OutboxStatus {
 enum SaleStatus { held, completed, cancelled }
 
 enum PaymentMethod { cash, upi, card, credit }
+
+/// Manual stock changes. Mirrors the API's StockMovementType values.
+enum StockAdjustmentType {
+  opening,
+  adjustment,
+  damage;
+
+  /// Value sent to the API.
+  String get apiValue => name.toUpperCase();
+}

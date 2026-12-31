@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:storepilot_core/storepilot_core.dart';
 import '../features/billing/billing_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/products/products_screen.dart';
 
 /// Role-based routing for the POS. Only users holding `billing:create` may enter.
 final Provider<GoRouter> posRouterProvider = Provider<GoRouter>((ref) {
@@ -22,6 +23,7 @@ final Provider<GoRouter> posRouterProvider = Provider<GoRouter>((ref) {
         SessionSignedOut() => location == '/login' ? null : '/login',
         SessionSignedIn(:final user) when !user.can(Permissions.billingCreate) =>
           location == '/no-access' ? null : '/no-access',
+        SessionSignedIn(:final user) when location == '/products' && !user.can(Permissions.inventoryRead) => '/',
         SessionSignedIn() => (location == '/login' || location == '/splash' || location == '/no-access') ? '/' : null,
       };
     },
@@ -34,6 +36,7 @@ final Provider<GoRouter> posRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/no-access', builder: (context, state) => const AccessDeniedScreen()),
       GoRoute(path: '/', builder: (context, state) => const PosHomeScreen()),
       GoRoute(path: '/billing', builder: (context, state) => const BillingScreen()),
+      GoRoute(path: '/products', builder: (context, state) => const ProductsScreen()),
     ],
   );
 });

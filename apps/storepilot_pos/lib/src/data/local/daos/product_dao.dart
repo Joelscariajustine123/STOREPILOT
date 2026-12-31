@@ -43,6 +43,16 @@ class ProductDao extends DatabaseAccessor<PosDatabase> with _$ProductDaoMixin {
         StockLevelsCompanion.insert(productId: productId, quantityMilli: Value(quantityMilli), updatedAt: at),
       );
 
+  /// Sets the reorder level without touching the quantity.
+  Future<void> setReorderLevel(String productId, int reorderLevelMilli, DateTime at) =>
+      into(stockLevels).insert(
+        StockLevelsCompanion.insert(productId: productId, reorderLevelMilli: Value(reorderLevelMilli), updatedAt: at),
+        onConflict: DoUpdate(
+          (_) => StockLevelsCompanion(reorderLevelMilli: Value(reorderLevelMilli), updatedAt: Value(at)),
+          target: [stockLevels.productId],
+        ),
+      );
+
   Future<int> stockFor(String productId) async {
     final row = await (select(stockLevels)..where((s) => s.productId.equals(productId))).getSingleOrNull();
     return row?.quantityMilli ?? 0;

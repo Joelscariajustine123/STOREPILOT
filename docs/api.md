@@ -61,6 +61,35 @@ catalogue is in `backend/src/database/seed-catalog.ts`.
 | GET | `/api/v1/roles` | `user:manage` | Roles with their permissions |
 | GET | `/api/v1/openapi.json` | OpenAPI 3.1 document (non-production by default) |
 | GET | `/api/docs` | Swagger UI (non-production by default) |
+| GET | `/api/v1/categories` | `product:read` | Flat list of categories with parent references |
+| POST | `/api/v1/categories` | `product:write` | Create a category, optionally under a parent (201) |
+| PATCH | `/api/v1/categories/{id}` | `product:write` | Rename or move; cycles and self-parenting are refused |
+| GET | `/api/v1/brands` | `product:read` | List brands |
+| POST | `/api/v1/brands` | `product:write` | Create a brand (201); duplicate names return 409 |
+| GET | `/api/v1/products` | `product:read` | Search and list (`q` matches name, SKU or barcode; `categoryId`, `brandId`, `active`, `page`, `pageSize`) |
+| POST | `/api/v1/products` | `product:write` | Create with barcodes and opening price (201); selling price may not exceed MRP |
+| GET | `/api/v1/products/by-barcode/{code}` | `product:read` | Resolve a scanned barcode; 404 if unknown |
+| GET | `/api/v1/products/{id}` | `product:read` | One product |
+| PATCH | `/api/v1/products/{id}` | `product:write` | Update; MRP or selling-price changes add a price history row; barcodes replace the set |
+| GET | `/api/v1/inventory/stock` | `inventory:read` | Stock per branch (`branchId`, `q`, `lowStockOnly`, paging). Unrestricted users must pass `branchId` |
+| POST | `/api/v1/inventory/adjustments` | `inventory:adjust` | Opening stock, adjustment or damage (201). Signed decimal `quantityDelta`; stock never goes negative; batch-tracked products need `batchNumber` |
+| PUT | `/api/v1/inventory/reorder-level` | `inventory:adjust` | Set the reorder level for a product in a branch |
+| GET | `/api/v1/inventory/movements` | `inventory:read` | Movement ledger, newest first (`branchId`, `productId`, paging) |
+| GET | `/api/v1/inventory/batches/expiring` | `inventory:read` | Batches with stock expiring within `days` (default 30), soonest first |
+
+### Money and quantities on the wire
+
+Money and GST are decimal strings with two places (`"40.00"`, `"18.00"`). Quantities are
+decimal strings with three places (`"2.500"`). JSON numbers are accepted on input and converted
+to strings before any arithmetic, so no floating-point rounding happens in the API.
+
+### Errors specific to stock
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `INSUFFICIENT_STOCK` | 409 | The adjustment would make branch stock negative |
+| `INSUFFICIENT_BATCH_STOCK` | 409 | The adjustment would make a batch negative |
+| `VALIDATION_ERROR` | 400 | Field-level details, e.g. `sellingPrice` above MRP |
 
 Planned modules: businesses, branches, products, inventory, billing,
 purchases, suppliers, customers, payments, expenses, reports, notifications,

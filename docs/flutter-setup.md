@@ -102,3 +102,14 @@ after synchronisation. The network sync engine arrives in Phase 10.
   `DEVICE_ID` (defaults: `branch-main`, `MAIN`, `pos-local`). Example:
   `flutter run -d windows --dart-define=BILL_PREFIX=KOCHI1`.
 - Not in Phase 5: holding bills, returns, receipt printing and server sync (Phase 10).
+
+## Products and stock (Phase 6)
+
+- The stock screen (`Products and stock`) lists active products with their local quantity.
+  Search matches name or SKU. The low-stock filter shows items at or below their reorder level.
+- Manual adjustments (opening, adjustment, damage) are checked against local stock, then
+  written together with an outbox entry (`stock_adjustment`) in one transaction. Stock
+  cannot go negative, and the sync payload uses the API's decimal form (`"-2.000"`).
+- Adjustments need `inventory:adjust`. The screen is visible with `inventory:read`.
+- Product creation and editing are API-first (see `docs/api.md`). Offline product
+  maintenance from the POS is not in this phase.
