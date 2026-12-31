@@ -1,16 +1,25 @@
 # syntax=docker/dockerfile:1.7
 # StorePilot backend - multi-stage build (Node.js 22 LTS)
 
+# Full dependency install (dev included) and Prisma client generation.
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+COPY prisma ./prisma
+RUN npm ci --ignore-scripts && npx prisma generate
 
+# Compile TypeScript and strip dev dependencies (keeps the generated Prisma client).
 FROM deps AS build
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
 RUN npm run build && npm prune --omit=dev
 
+# One-off migration job: run before the new API version starts.
+#   docker compose run --rm migrate
+FROM deps AS migrate
+CMD ["npx", "prisma", "migrate", "deploy"]
+
+# Minimal runtime image.
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app

@@ -1,19 +1,30 @@
 import { createApp } from './app.js';
 import { loadConfig } from './config/env.js';
 import { createLogger } from './common/logging/logger.js';
+import { createDatabase, databaseHealthCheck } from './database/prisma.js';
+import { SERVICE_VERSION } from './config/package-info.js';
 
 function main(): void {
   const config = loadConfig();
   const logger = createLogger(config);
-  const app = createApp(config, logger);
 
-  const server = app.listen(config.PORT, () => {
-    logger.info({ port: config.PORT, env: config.NODE_ENV }, 'StorePilot API listening');
+  const prisma = config.DATABASE_URL ? createDatabase(config.DATABASE_URL, logger) : undefined;
+  const app = createApp(config, logger, {
+    version: SERVICE_VERSION,
+    healthChecks: prisma ? [databaseHealthCheck(prisma)] : [{ name: 'database', check: async () => 'not_configured' }],
   });
 
+  const server = app.listen(config.PORT, () => {
+    logger.info({ port: config.PORT, env: config.NODE_ENV, docs: config.ENABLE_API_DOCS }, 'StorePilot API listening');
+  });
+
+  let shuttingDown = false;
   const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     logger.info({ signal }, 'Shutting down');
-    server.close((err) => {
+    server.close(async (err) => {
+      if (prisma) await prisma.$disconnect().catch(() => undefined);
       if (err) {
         logger.error({ err }, 'Error during shutdown');
         process.exit(1);

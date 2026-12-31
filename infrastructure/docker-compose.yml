@@ -21,10 +21,23 @@ services:
       timeout: 5s
       retries: 5
 
+  migrate:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      target: migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ../backend/.env
+    profiles: ["tools"]
+
   backend:
     build:
       context: ../backend
       dockerfile: Dockerfile
+      target: runtime
     restart: unless-stopped
     depends_on:
       postgres:

@@ -24,6 +24,11 @@ const envSchema = z.object({
     ),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+  // Swagger UI is on by default outside production; enable explicitly in production if required.
+  ENABLE_API_DOCS: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
@@ -38,6 +43,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   }
 
   const config = parsed.data;
+  const docsEnabled = config.ENABLE_API_DOCS ?? config.NODE_ENV !== 'production';
   if (config.NODE_ENV === 'production') {
     if (!config.JWT_ACCESS_SECRET || !config.JWT_REFRESH_SECRET || !config.DATABASE_URL) {
       throw new Error(
@@ -45,5 +51,5 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       );
     }
   }
-  return config;
+  return { ...config, ENABLE_API_DOCS: docsEnabled };
 }

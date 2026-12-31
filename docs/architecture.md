@@ -44,6 +44,8 @@ src/modules/<module>/
 Cross-cutting code lives in `src/common/` (errors, middleware, logging) and
 configuration is validated once at boot in `src/config/env.ts`.
 
+Persistence uses Prisma (`backend/prisma`). The database client is created in `src/database/prisma.ts` and its health check is registered at boot.
+
 Health checks are pluggable: each module registers `HealthCheck` items so the
 `/api/v1/health` endpoint reports dependency status without exposing internals.
 

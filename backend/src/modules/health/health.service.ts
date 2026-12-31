@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module';
+import { SERVICE_NAME, SERVICE_VERSION } from '../../config/package-info.js';
 
 export type DependencyStatus = 'up' | 'down' | 'not_configured';
 
@@ -15,9 +15,6 @@ export interface HealthReport {
   timestamp: string;
   dependencies: Record<string, DependencyStatus>;
 }
-
-const require = createRequire(import.meta.url);
-const pkg = require('../../../package.json') as { name: string; version: string };
 
 /**
  * Aggregates dependency checks. Only coarse status values are exposed:
@@ -39,8 +36,8 @@ export class HealthService {
     const degraded = Object.values(dependencies).includes('down');
     return {
       status: degraded ? 'degraded' : 'ok',
-      service: pkg.name,
-      version: pkg.version,
+      service: SERVICE_NAME,
+      version: SERVICE_VERSION,
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
       dependencies,
