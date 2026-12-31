@@ -33,6 +33,10 @@ import { PurchasesService } from './modules/purchases/purchases.service.js';
 import { createPurchasesRouter } from './modules/purchases/purchases.routes.js';
 import { CustomersService } from './modules/customers/customers.service.js';
 import { createCustomersRouter } from './modules/customers/customers.routes.js';
+import { CashRegistersService } from './modules/finance/cash-registers.service.js';
+import { ExpensesService } from './modules/finance/expenses.service.js';
+import { ReportsService } from './modules/finance/reports.service.js';
+import { createFinanceRouter } from './modules/finance/finance.routes.js';
 import { buildOpenApiDocument } from './docs/openapi.js';
 
 export { API_PREFIX };
@@ -135,4 +139,15 @@ function mountPersistenceModules(app: Express, config: AppConfig, db: Database):
   app.use(API_PREFIX, createSuppliersRouter(new SuppliersService(db, audit), authenticate));
   app.use(API_PREFIX, createPurchasesRouter(new PurchasesService(db, audit), authenticate));
   app.use(API_PREFIX, createCustomersRouter(new CustomersService(db, audit), authenticate));
+  app.use(
+    API_PREFIX,
+    createFinanceRouter(
+      {
+        cash: new CashRegistersService(db, audit),
+        expenses: new ExpensesService(db, audit),
+        reports: new ReportsService(db),
+      },
+      authenticate,
+    ),
+  );
 }

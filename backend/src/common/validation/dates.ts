@@ -14,3 +14,20 @@ export const isoDate = z
 export function toDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
+
+/** Inclusive date range for reports: from/to are YYYY-MM-DD, at most 366 days apart. */
+export const reportRange = z
+  .object({ from: isoDate, to: isoDate })
+  .refine((r) => r.from <= r.to, { message: '"from" must be on or before "to"', path: ['from'] })
+  .refine(
+    (r) => (toDateOnly(r.to).getTime() - toDateOnly(r.from).getTime()) / 86_400_000 <= 365,
+    { message: 'A report covers at most 366 days', path: ['to'] },
+  );
+
+/** Half-open UTC timestamp window for a validated inclusive date range. */
+export function timestampWindow(range: { from: string; to: string }): { start: Date; end: Date } {
+  return {
+    start: toDateOnly(range.from),
+    end: new Date(toDateOnly(range.to).getTime() + 86_400_000),
+  };
+}

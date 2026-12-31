@@ -92,6 +92,24 @@ catalogue is in `backend/src/database/seed-catalog.ts`.
 | PATCH | `/api/v1/customers/{id}` | `customer:write` | Update details, credit limit or activation |
 | POST | `/api/v1/customers/{id}/collections` | `customer:write` | Record money received (201). Cannot exceed the outstanding balance |
 | GET | `/api/v1/customers/{id}/ledger` | `customer:write` | Credit ledger, newest first |
+| POST | `/api/v1/cash-registers/open` | `cash:manage` | Open a register for the signed-in cashier (201); one open register per cashier |
+| POST | `/api/v1/cash-registers/{id}/close` | `cash:manage` | Close with counted cash; returns expected cash and difference. Only the opener, or an unscoped account |
+| GET | `/api/v1/cash-registers` | `cash:manage` | Paged registers (`branchId`, `status`) |
+| POST | `/api/v1/expenses` | `expense:write` | Record an expense (201). Branch accounts are forced to their branch. No delete: correct with a reversing entry |
+| GET | `/api/v1/expenses` | `expense:write` | Paged expenses with period total (`from`, `to`, `category`, `branchId`) |
+| GET | `/api/v1/reports/sales` | `reports:read` | Completed sales per UTC day, with refunds netted (`from`, `to` required; max 366 days) |
+| GET | `/api/v1/reports/gst` | `reports:read` | Output tax on sales and input tax on received purchases, by GST rate |
+| GET | `/api/v1/reports/profit-loss` | `reports:read` | Net sales, estimated cost of goods, expenses and net profit |
+| GET | `/api/v1/reports/stock-valuation` | `reports:read` | Stock on hand at purchase price, now |
+| GET | `/api/v1/reports/receivables` | `reports:read` | Customer balances owed. Unscoped accounts only |
+| GET | `/api/v1/reports/payables` | `reports:read` | Supplier balances owed. Unscoped accounts only |
+
+Report notes:
+- Days are UTC. The business time zone is not stored yet.
+- Cost of goods in profit and loss is an estimate: quantity sold x current purchase price.
+- Sales reach the server through sync (Phase 10). Sales figures are complete only after that data syncs.
+- Refunds are treated as cash when reconciling a register; the return record has no payment method.
+- The GST summary does not yet deduct sales returns from output tax.
 
 Purchase GST is added on top of the discounted value (exclusive pricing). Each line is rounded to
 paise, half up. Invoice totals are sums of rounded lines.
