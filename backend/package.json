@@ -21,14 +21,17 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:bootstrap": "tsx scripts/create-business.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "argon2": "^0.44.0",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
+    "jose": "^6.3.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "swagger-ui-express": "^5.0.1",

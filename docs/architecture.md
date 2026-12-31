@@ -82,7 +82,10 @@ All business records carry `business_id`; branch-scoped records also carry
 ## Security baseline
 
 - Passwords hashed with a modern adaptive algorithm (argon2id or bcrypt).
-- Short-lived JWT access tokens and rotating refresh tokens.
+- Short-lived JWT access tokens (HS256); opaque refresh tokens stored as SHA-256 hashes, rotated on use, with reuse detection that revokes the session chain.
+- Permissions resolved from the database per request; deactivation takes effect immediately.
+- Account lockout after repeated failures; generic login errors and timing equalisation.
+- Role assignment cannot grant permissions the caller does not hold.
 - Helmet headers, CORS allow-list, request rate limiting, 1 MB JSON body limit.
 - Zod validation on all inputs; Prisma parameterised queries (no raw SQL concatenation).
 - Secrets only via environment variables or GitHub Secrets.

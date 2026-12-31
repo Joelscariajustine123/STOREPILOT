@@ -24,6 +24,7 @@ DATABASE_URL=postgresql://storepilot:<password>@localhost:5432/storepilot?schema
 | Apply committed migrations (CI, staging, production) | `npm run db:deploy` |
 | Regenerate the Prisma client after schema edits | `npm run db:generate` |
 | Load system roles and permissions (idempotent) | `npm run db:seed` |
+| Create a tenant: business, main branch and owner | `npm run db:bootstrap` (values via environment variables; see script header) |
 | Browse data | `npm run db:studio` |
 
 Never edit an applied migration. Make schema changes with `db:migrate`, review the

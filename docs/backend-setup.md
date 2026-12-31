@@ -21,8 +21,9 @@ Scripts:
 | `npm start` | Run the compiled server |
 
 Configuration is validated at start-up. In `NODE_ENV=production` the process
-refuses to boot unless `DATABASE_URL`, `JWT_ACCESS_SECRET` and
-`JWT_REFRESH_SECRET` are set. Generate secrets with `openssl rand -base64 48`.
+refuses to boot unless `DATABASE_URL` is set. Whenever `DATABASE_URL` is set,
+`JWT_ACCESS_SECRET` (at least 32 characters) is also required. Generate it with
+`openssl rand -base64 48`.
 
 Database commands (`db:migrate`, `db:deploy`, `db:seed`, `db:studio`) are listed in [database-setup.md](database-setup.md).
 

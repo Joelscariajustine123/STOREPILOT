@@ -6,7 +6,8 @@ FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
-RUN npm ci --ignore-scripts && npx prisma generate
+# Install scripts are required: argon2 and Prisma ship native or generated code.
+RUN npm ci && npx prisma generate
 
 # Compile TypeScript and strip dev dependencies (keeps the generated Prisma client).
 FROM deps AS build

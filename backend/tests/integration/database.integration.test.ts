@@ -8,7 +8,7 @@ import { PERMISSIONS, SYSTEM_ROLES } from '../../src/database/seed-catalog.js';
 const prisma: PrismaClient = createTestClient();
 
 async function createTenant(name: string, email = 'owner@example.com') {
-  const business = await prisma.business.create({ data: { name } });
+  const business = await prisma.business.create({ data: { name, code: name.toLowerCase().replace(/\s+/g, '-') } });
   const branch = await prisma.branch.create({ data: { businessId: business.id, code: 'MAIN', name: 'Main' } });
   const role = await prisma.role.findFirstOrThrow({ where: { businessId: null, key: 'CASHIER' } });
   const user = await prisma.user.create({

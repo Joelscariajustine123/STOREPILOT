@@ -11,6 +11,7 @@ function main(): void {
   const prisma = config.DATABASE_URL ? createDatabase(config.DATABASE_URL, logger) : undefined;
   const app = createApp(config, logger, {
     version: SERVICE_VERSION,
+    ...(prisma && { db: prisma }),
     healthChecks: prisma ? [databaseHealthCheck(prisma)] : [{ name: 'database', check: async () => 'not_configured' }],
   });
 

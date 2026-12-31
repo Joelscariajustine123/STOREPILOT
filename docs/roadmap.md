@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | Repository and project architecture | Done |
 | 2 | PostgreSQL schema (Prisma) and Node.js backend core | Done (schema, migrations, RBAC seed, database health, integration tests) |
-| 3 | Authentication and role permissions | Planned |
+| 3 | Authentication and role permissions | Done (login, rotating refresh tokens, lockout, RBAC, user administration) |
 | 4 | Flutter shared architecture and local database (Drift) | Planned |
 | 5 | Desktop POS billing | Planned |
 | 6 | Product and inventory management | Planned |

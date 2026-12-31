@@ -28,6 +28,7 @@
     "tests/**/*.ts",
     "prisma/**/*.ts",
     "vitest.config.ts",
-    "vitest.integration.config.ts"
+    "vitest.integration.config.ts",
+    "scripts/**/*.ts"
   ]
 }

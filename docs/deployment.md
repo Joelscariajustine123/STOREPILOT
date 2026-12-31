@@ -17,6 +17,16 @@ manual baseline it will automate.
    enable it, obtain the certificate with `certbot --nginx -d api.veinbit.com`,
    then reload Nginx.
 6. Place `backend/.env` and `infrastructure/.env` on the server (not in Git).
+   `JWT_ACCESS_SECRET` must be a fresh random value on the server only.
+7. Create the first tenant (business, main branch and owner) once, with values passed
+   as environment variables so the password stays out of shell history:
+   ```bash
+   docker compose -f infrastructure/docker-compose.yml run --rm \
+     -e BUSINESS_CODE=fresh-mart -e BUSINESS_NAME="Fresh Mart" \
+     -e OWNER_EMAIL=owner@example.com -e OWNER_NAME="Owner" \
+     -e OWNER_PASSWORD="$OWNER_PASSWORD" migrate npm run db:bootstrap
+   ```
+   Seed the system roles first with `npm run db:seed` (same pattern, `migrate` image).
 
 ## Release steps
 

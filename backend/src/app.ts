@@ -1,22 +1,35 @@
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 import type { AppConfig } from './config/env.js';
+import { durationToSeconds } from './config/duration.js';
 import { API_PREFIX } from './config/constants.js';
 import type { Logger } from './common/logging/logger.js';
 import { errorHandler, notFoundHandler } from './common/middleware/error-handler.js';
+import { authenticate as authenticateMiddleware } from './common/middleware/authorization.js';
+import type { Database } from './database/prisma.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { HealthService, type HealthCheck } from './modules/health/health.service.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
+import { AuditService } from './modules/audit/audit.service.js';
+import { AccessTokenService } from './modules/auth/access-token.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import { AuthController } from './modules/auth/auth.controller.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { UsersService } from './modules/users/users.service.js';
+import { UsersController } from './modules/users/users.controller.js';
+import { createUsersRouter } from './modules/users/users.routes.js';
 import { buildOpenApiDocument } from './docs/openapi.js';
 
 export { API_PREFIX };
 
 export interface AppDependencies {
+  /** Enables persistence-backed modules (auth, users). */
+  db?: Database;
   healthChecks?: HealthCheck[];
   version?: string;
 }
@@ -63,8 +76,43 @@ export function createApp(config: AppConfig, logger: Logger, deps: AppDependenci
   const healthController = new HealthController(new HealthService(deps.healthChecks ?? []));
   app.use(API_PREFIX, createHealthRouter(healthController));
 
+  if (deps.db) {
+    mountPersistenceModules(app, config, deps.db);
+  }
+
   app.use(notFoundHandler());
   app.use(errorHandler(logger));
 
   return app;
+}
+
+function mountPersistenceModules(app: Express, config: AppConfig, db: Database): void {
+  if (!config.JWT_ACCESS_SECRET) {
+    throw new Error('JWT_ACCESS_SECRET is required when a database is configured');
+  }
+
+  const tokens = new AccessTokenService(
+    config.JWT_ACCESS_SECRET,
+    config.JWT_ACCESS_TTL,
+    durationToSeconds(config.JWT_ACCESS_TTL),
+  );
+  const audit = new AuditService(db);
+  const authenticate: RequestHandler = authenticateMiddleware(db, tokens);
+
+  const authService = new AuthService(db, tokens, audit, {
+    refreshTtlSeconds: durationToSeconds(config.REFRESH_TOKEN_TTL),
+    maxFailedLogins: config.MAX_FAILED_LOGINS,
+    lockoutMinutes: config.LOCKOUT_MINUTES,
+  });
+  app.use(
+    API_PREFIX,
+    createAuthRouter({
+      controller: new AuthController(authService),
+      authenticate,
+      loginRateLimitMax: config.AUTH_RATE_LIMIT_MAX,
+    }),
+  );
+
+  const usersService = new UsersService(db, audit);
+  app.use(API_PREFIX, createUsersRouter(new UsersController(usersService), authenticate));
 }
