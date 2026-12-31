@@ -9,6 +9,25 @@ final Provider<PosDatabase> posDatabaseProvider = Provider<PosDatabase>(
   (ref) => throw UnimplementedError('Override posDatabaseProvider in main()'),
 );
 
+/// Identity of this till. Set per terminal with --dart-define at build time.
+class TerminalConfig {
+  const TerminalConfig({required this.branchId, required this.billPrefix, required this.deviceId});
+
+  final String branchId;
+
+  /// Prefix for bill numbers, for example MAIN gives MAIN-000001.
+  final String billPrefix;
+  final String deviceId;
+}
+
+final Provider<TerminalConfig> terminalConfigProvider = Provider<TerminalConfig>(
+  (ref) => const TerminalConfig(
+    branchId: String.fromEnvironment('BRANCH_ID', defaultValue: 'branch-main'),
+    billPrefix: String.fromEnvironment('BILL_PREFIX', defaultValue: 'MAIN'),
+    deviceId: String.fromEnvironment('DEVICE_ID', defaultValue: 'pos-local'),
+  ),
+);
+
 final Provider<ProductRepository> productRepositoryProvider =
     Provider<ProductRepository>((ref) => ProductRepository(ref.watch(posDatabaseProvider)));
 

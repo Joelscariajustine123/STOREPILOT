@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storepilot_core/storepilot_core.dart';
 import '../../app/pos_providers.dart';
 
 /// POS start screen: signed-in identity, offline data counts and sync status.
-/// The billing screen replaces the disabled button in Phase 5.
 class PosHomeScreen extends ConsumerWidget {
   const PosHomeScreen({super.key});
 
@@ -44,9 +44,10 @@ class PosHomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: null, // enabled in Phase 5 (billing)
+              key: const Key('newBill'),
+              onPressed: () => context.go('/billing'),
               icon: const Icon(Icons.point_of_sale),
-              label: const Text('New bill (Phase 5)'),
+              label: const Text('New bill'),
             ),
           ],
         ),

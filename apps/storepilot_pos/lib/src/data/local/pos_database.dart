@@ -14,7 +14,7 @@ part 'pos_database.g.dart';
 /// Offline store for the POS. Every bill is written here first; the outbox
 /// then delivers it to the server once a connection is available.
 @DriftDatabase(
-  tables: [Products, ProductBarcodes, StockLevels, Customers, Sales, SaleItems, SalePayments, OutboxEntries, SyncLogs],
+  tables: [Products, ProductBarcodes, StockLevels, Customers, Sales, SaleItems, SalePayments, OutboxEntries, SyncLogs, BillCounters],
   daos: [ProductDao, OutboxDao, SalesDao],
 )
 class PosDatabase extends _$PosDatabase {
@@ -30,13 +30,15 @@ class PosDatabase extends _$PosDatabase {
   factory PosDatabase.inMemory() => PosDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
         onUpgrade: (m, from, to) async {
-          // Future schema changes add explicit steps here, e.g. if (from < 2) { ... }
+          if (from < 2) {
+            await m.createTable(billCounters);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

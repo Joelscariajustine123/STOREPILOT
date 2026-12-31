@@ -134,3 +134,13 @@ class SyncLogs extends Table {
   TextColumn get message => text()();
   DateTimeColumn get createdAt => dateTime()();
 }
+
+/// Next bill number per prefix (one prefix per billing series). Incremented inside the
+/// sale transaction, so a failed sale never consumes a number and numbers stay gap-free.
+class BillCounters extends Table {
+  TextColumn get prefix => text()();
+  IntColumn get lastNumber => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {prefix};
+}

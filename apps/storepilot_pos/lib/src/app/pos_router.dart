@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storepilot_core/storepilot_core.dart';
+import '../features/billing/billing_screen.dart';
 import '../features/home/home_screen.dart';
 
 /// Role-based routing for the POS. Only users holding `billing:create` may enter.
@@ -32,6 +33,7 @@ final Provider<GoRouter> posRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/no-access', builder: (context, state) => const AccessDeniedScreen()),
       GoRoute(path: '/', builder: (context, state) => const PosHomeScreen()),
+      GoRoute(path: '/billing', builder: (context, state) => const BillingScreen()),
     ],
   );
 });

@@ -94,6 +94,32 @@ class SalesRepository {
     });
   }
 
+  /// Allocates the next bill number and records the sale in one transaction.
+  ///
+  /// If [clientUuid] was already saved, returns that bill and consumes no number.
+  /// If validation fails, the number is rolled back and nothing is written.
+  Future<SaleSaveResult> checkout({
+    required String prefix,
+    required String clientUuid,
+    required SaleDraft Function(String billNumber) build,
+  }) {
+    return _db.transaction(() async {
+      final existing = await _db.salesDao.findById(clientUuid);
+      if (existing != null) return SaleSaveResult(sale: existing, created: false);
+      final billNumber = await _nextBillNumber(prefix);
+      return recordSale(build(billNumber));
+    });
+  }
+
+  Future<String> _nextBillNumber(String prefix) async {
+    final row = await (_db.select(_db.billCounters)..where((c) => c.prefix.equals(prefix))).getSingleOrNull();
+    final next = (row?.lastNumber ?? 0) + 1;
+    await _db.into(_db.billCounters).insertOnConflictUpdate(
+          BillCountersCompanion.insert(prefix: prefix, lastNumber: Value(next)),
+        );
+    return '$prefix-${next.toString().padLeft(6, '0')}';
+  }
+
   Future<void> _deductStock(String productId, int quantityMilli, DateTime at) async {
     final current = await _db.productDao.stockFor(productId);
     await _db.productDao.setStock(productId, current - quantityMilli, at);

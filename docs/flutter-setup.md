@@ -85,3 +85,20 @@ Outbox states: `pending` to `processing`, then `synced` (terminal), `failed` or
 transition runs in a transaction that checks the expected current state, so two
 workers cannot claim the same entry, and writes a sync log entry. Rows are kept
 after synchronisation. The network sync engine arrives in Phase 10.
+
+## POS billing (Phase 5)
+
+- `domain/cart.dart` is pure Dart. Prices are GST-inclusive, so GST is extracted
+  from each line total. Totals are rounded to the rupee with a round-off line.
+- Quantities are in thousandths (1.250 kg = 1250). Line discounts are capped at the
+  line value.
+- Bill numbers come from `BillCounters`, one row per prefix, incremented inside the
+  sale transaction. A failed or rejected checkout consumes no number.
+- Checkout is idempotent on the client UUID, and the outbox entry is written in the
+  same transaction as the sale.
+- Payments: cash, UPI, card or credit, in one or more lines. Card and UPI cannot
+  exceed the balance; change can only be given back from cash.
+- Terminal identity comes from build-time defines: `BRANCH_ID`, `BILL_PREFIX`,
+  `DEVICE_ID` (defaults: `branch-main`, `MAIN`, `pos-local`). Example:
+  `flutter run -d windows --dart-define=BILL_PREFIX=KOCHI1`.
+- Not in Phase 5: holding bills, returns, receipt printing and server sync (Phase 10).
