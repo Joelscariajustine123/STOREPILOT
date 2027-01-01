@@ -1,0 +1,76 @@
+name: Build apps
+
+# Builds the installable apps for distribution:
+#   - Owner app as an Android APK (apps/storepilot_owner)
+#   - POS app as a Windows build, zipped (apps/storepilot_pos)
+# Run manually from the Actions tab, or on a push to the development branch.
+# The API address is set here, not in source: it must be an https address for release builds.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/compassionate-bell-fr0npv]
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - ".github/workflows/build-apps.yml"
+
+env:
+  API_BASE_URL: https://storepilot.veinbit.com
+
+jobs:
+  android-owner:
+    name: Owner app (Android APK)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/storepilot_owner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Build APK
+        run: flutter build apk --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storepilot-owner-android
+          path: apps/storepilot_owner/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  windows-pos:
+    name: POS app (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/storepilot_pos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        shell: bash
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+        shell: bash
+      - name: Build Windows app
+        run: flutter build windows --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }}
+        shell: bash
+      - name: Zip the Windows build
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath storepilot-pos-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storepilot-pos-windows
+          path: apps/storepilot_pos/storepilot-pos-windows.zip
+          if-no-files-found: error
