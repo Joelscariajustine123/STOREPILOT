@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/database/prisma-client.js';
 
 /** Returns a Prisma client bound to the test database, refusing any non-test database. */
 export function createTestClient(): PrismaClient {
@@ -9,7 +10,7 @@ export function createTestClient(): PrismaClient {
   if (!/test/i.test(dbName)) {
     throw new Error(`Refusing to run integration tests against non-test database "${dbName}"`);
   }
-  return new PrismaClient({ datasources: { db: { url } } });
+  return createPrismaClient(url);
 }
 
 /** Removes all rows from every application table (never run against a non-test database). */
@@ -17,7 +18,7 @@ export async function truncateAll(prisma: PrismaClient): Promise<void> {
   // One interactive transaction keeps the foreign-key switch on the same connection.
   await prisma.$transaction(async (tx) => {
     const tables = await tx.$queryRaw<{ table_name: string }[]>`
-      SELECT TABLE_NAME AS table_name FROM information_schema.tables
+      SELECT CAST(TABLE_NAME AS CHAR) AS table_name FROM information_schema.tables
       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME <> '_prisma_migrations'`;
     if (tables.length === 0) return;
     await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');

@@ -6,7 +6,9 @@
 //  * Client-created transactions carry a client UUID (idempotency key) and a unique index on it.
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["queryCompiler", "driverAdapters"]
+  engineType      = "client"
 }
 
 datasource db {

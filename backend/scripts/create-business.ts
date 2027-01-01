@@ -8,7 +8,8 @@
  *
  * Refuses to run if the business code already exists. Requires the RBAC seed (npm run db:seed).
  */
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../src/database/prisma-client.js';
 import { hashPassword } from '../src/common/security/password.js';
 import { emailSchema, passwordSchema } from '../src/modules/auth/auth.schemas.js';
 import { z } from 'zod';
@@ -24,7 +25,7 @@ const input = z
   .parse(process.env);
 
 async function main(): Promise<void> {
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClient(process.env.DATABASE_URL ?? '');
   try {
     const existing = await prisma.business.findUnique({ where: { code: input.BUSINESS_CODE } });
     if (existing) throw new Error(`Business code "${input.BUSINESS_CODE}" already exists; nothing changed.`);

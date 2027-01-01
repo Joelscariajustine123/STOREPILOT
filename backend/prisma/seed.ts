@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../src/database/prisma-client.js';
 import { PERMISSIONS, SYSTEM_ROLES } from '../src/database/seed-catalog.js';
 
 /** Upserts the permission catalogue and the system roles. Idempotent. */
@@ -27,7 +28,7 @@ export async function seedSystemRbac(prisma: PrismaClient): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClient(process.env.DATABASE_URL ?? '');
   try {
     await seedSystemRbac(prisma);
     console.log('System RBAC seeded');
