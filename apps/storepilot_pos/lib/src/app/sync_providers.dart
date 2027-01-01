@@ -13,5 +13,6 @@ final Provider<SyncService> syncServiceProvider = Provider<SyncService>(
     db: ref.watch(posDatabaseProvider),
     transport: ref.watch(syncTransportProvider),
     deviceId: ref.watch(terminalConfigProvider).deviceId,
+    branchId: ref.watch(terminalConfigProvider).branchId,
   ),
 );

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:storepilot_core/storepilot_core.dart';
+import '../../domain/quantity.dart';
 import '../../domain/enums.dart';
 import '../local/pos_database.dart';
 import 'sync_transport.dart';
@@ -35,12 +36,16 @@ class SyncService {
     required SyncTransport transport,
     required String deviceId,
     DateTime Function() clock = DateTime.now,
+    this.branchId,
     this.maxAttempts = 5,
     this.batchSize = 50,
   })  : _db = db,
         _transport = transport,
         _deviceId = deviceId,
         _clock = clock;
+
+  /// This till's branch. Stock from the catalogue pull is stored only for this branch.
+  final String? branchId;
 
   final PosDatabase _db;
   final SyncTransport _transport;
@@ -215,9 +220,33 @@ class SyncService {
         ),
     ];
     await _db.productDao.upsertProducts(rows);
+    final now = _clock();
     for (final p in items) {
-      await _db.productDao.replaceBarcodes(p['id'] as String, (p['barcodes'] as List<dynamic>).cast<String>());
+      final id = p['id'] as String;
+      await _db.productDao.replaceBarcodes(id, (p['barcodes'] as List<dynamic>).cast<String>());
+      final branch = branchId == null ? null : _stockFor(p, branchId!);
+      if (branch != null) {
+        await _db.into(_db.stockLevels).insertOnConflictUpdate(StockLevelsCompanion.insert(
+              productId: id,
+              quantityMilli: Value(branch.quantityMilli),
+              reorderLevelMilli: Value(branch.reorderLevelMilli),
+              updatedAt: now,
+            ));
+      }
     }
+  }
+
+  /// Stock for [branch] in one pulled product, in milli-units, or null when the pull has no usable row.
+  ({int quantityMilli, int reorderLevelMilli})? _stockFor(Map<String, dynamic> product, String branch) {
+    for (final row in (product['stock'] as List<dynamic>? ?? const [])) {
+      final map = row as Map<String, dynamic>;
+      if (map['branchId'] != branch) continue;
+      final quantity = parseQuantityMilli(map['quantity'] as String);
+      final reorder = parseQuantityMilli(map['reorderLevel'] as String);
+      if (quantity == null || reorder == null) return null;
+      return (quantityMilli: quantity, reorderLevelMilli: reorder);
+    }
+    return null;
   }
 
   Future<void> _applyCustomers(List<Map<String, dynamic>> items) async {

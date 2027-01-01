@@ -224,7 +224,7 @@ export class SyncService {
 
   // ---- pulls -------------------------------------------------------------
 
-  /** Products changed since the cursor, with barcodes and category name. */
+  /** Products changed since the cursor, with barcodes, category name and stock per branch. */
   async pullProducts(actor: AuthPrincipal, cursor: string | undefined, limit: number) {
     const page = await keysetPage(cursor, limit, (where) =>
       this.db.product.findMany({
@@ -235,6 +235,10 @@ export class SyncService {
           barcodes: { select: { code: true } },
           category: { select: { name: true } },
           prices: { orderBy: { effectiveFrom: 'desc' }, take: 1, select: { mrp: true } },
+          inventory: {
+            where: { branch: { businessId: actor.businessId } },
+            select: { branchId: true, quantity: true, reorderLevel: true },
+          },
         },
       }),
     );
@@ -252,6 +256,11 @@ export class SyncService {
         trackBatches: p.trackBatches,
         isActive: p.isActive,
         barcodes: p.barcodes.map((b) => b.code),
+        stock: p.inventory.map((i) => ({
+          branchId: i.branchId,
+          quantity: i.quantity.toFixed(3),
+          reorderLevel: i.reorderLevel.toFixed(3),
+        })),
         updatedAt: p.updatedAt.toISOString(),
       })),
       nextCursor: page.nextCursor,
