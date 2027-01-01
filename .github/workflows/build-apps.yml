@@ -72,7 +72,7 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
         shell: bash
       - name: Build Windows app
-        run: flutter build windows --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }}
+        run: flutter build windows --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} --dart-define=BRANCH_ID=6d3f1a2e-8b4c-4f5a-9e7d-0d3a0c0de001 --dart-define=BILL_PREFIX=MAIN
         shell: bash
       - name: Zip the Windows build
         shell: pwsh

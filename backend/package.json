@@ -24,7 +24,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "db:bootstrap": "tsx scripts/create-business.ts",
-    "admin:bootstrap": "tsx scripts/create-platform-admin.ts"
+    "admin:bootstrap": "tsx scripts/create-platform-admin.ts",
+    "demo:seed": "tsx scripts/seed-demo-store.ts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^6.19.3",

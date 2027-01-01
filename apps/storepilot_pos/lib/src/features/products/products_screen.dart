@@ -4,6 +4,7 @@ import 'package:storepilot_core/storepilot_core.dart';
 import '../../data/repositories/stock_repository.dart';
 import '../../domain/enums.dart';
 import '../../domain/quantity.dart';
+import 'add_product_dialog.dart';
 import 'products_providers.dart';
 
 /// Stock on hand for this till, with a low-stock filter and manual adjustments.
@@ -29,6 +30,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   Widget build(BuildContext context) {
     final session = ref.watch(sessionControllerProvider);
     final canAdjust = session is SessionSignedIn && session.user.can(Permissions.inventoryAdjust);
+    final canCreate = session is SessionSignedIn && session.user.can(Permissions.productWrite);
     final stock = ref.watch(stockListProvider((query: _query, lowOnly: _lowOnly)));
 
     return Scaffold(
@@ -40,6 +42,14 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
+      floatingActionButton: canCreate
+          ? FloatingActionButton.extended(
+              key: const Key('addProduct'),
+              onPressed: _addProduct,
+              icon: const Icon(Icons.add),
+              label: const Text('Add item'),
+            )
+          : null,
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -89,7 +99,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                             Text(
                               filtering
                                   ? 'Try a different name or SKU, or turn off "Low stock only".'
-                                  : 'Products are added on the server and appear here after the till syncs.',
+                                  : 'Tap Add item to create a product, or use Sync now on the home screen to load products from the server.',
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -122,6 +132,15 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _addProduct() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (_) => const AddProductDialog(),
+    );
+    if (saved != null) messenger.showSnackBar(SnackBar(content: Text(saved)));
   }
 
   Future<void> _adjust(ProductStock row) async {
