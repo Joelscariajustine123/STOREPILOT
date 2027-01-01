@@ -57,8 +57,8 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.admin_panel_settings_outlined, size: 56, color: theme.colorScheme.primary),
-                  const SizedBox(height: 12),
+                  Image.asset('assets/images/logo.png', package: 'storepilot_core', height: 64, semanticLabel: 'StorePilot logo'),
+                  const SizedBox(height: 16),
                   Text('StorePilot Admin', textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 4),
                   Text(

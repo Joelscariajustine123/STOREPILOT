@@ -63,6 +63,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Image.asset('assets/images/logo.png', package: 'storepilot_core', height: 64, semanticLabel: 'StorePilot logo'),
+                  const SizedBox(height: 16),
                   Text(widget.appTitle, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
                   const SizedBox(height: 4),
                   const Text(AppConfig.companyName, textAlign: TextAlign.center),
