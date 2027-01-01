@@ -5,6 +5,7 @@ import '../../data/repositories/stock_repository.dart';
 import '../../domain/enums.dart';
 import '../../domain/quantity.dart';
 import 'add_product_dialog.dart';
+import '../common/filter_menu.dart';
 import 'products_providers.dart';
 
 /// Stock on hand for this till, with a low-stock filter and manual adjustments.
@@ -19,6 +20,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
   bool _lowOnly = false;
+  String? _category;
+  String? _brand;
 
   @override
   void dispose() {
@@ -31,7 +34,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     final session = ref.watch(sessionControllerProvider);
     final canAdjust = session is SessionSignedIn && session.user.can(Permissions.inventoryAdjust);
     final canCreate = session is SessionSignedIn && session.user.can(Permissions.productWrite);
-    final stock = ref.watch(stockListProvider((query: _query, lowOnly: _lowOnly)));
+    final stock = ref.watch(stockListProvider((query: _query, lowOnly: _lowOnly, category: _category, brand: _brand)));
+    final categories = ref.watch(categoryOptionsProvider).value ?? const <String>[];
+    final brands = ref.watch(brandOptionsProvider).value ?? const <String>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -75,13 +80,46 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               ],
             ),
             const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilterMenu(
+                  key: const Key('categoryFilter'),
+                  label: 'Category',
+                  allLabel: 'All categories',
+                  value: _category,
+                  options: categories,
+                  onChanged: (value) => setState(() => _category = value),
+                ),
+                FilterMenu(
+                  key: const Key('brandFilter'),
+                  label: 'Brand',
+                  allLabel: 'All brands',
+                  value: _brand,
+                  options: brands,
+                  onChanged: (value) => setState(() => _brand = value),
+                ),
+                if (_category != null || _brand != null)
+                  TextButton(
+                    key: const Key('clearFilters'),
+                    onPressed: () => setState(() {
+                      _category = null;
+                      _brand = null;
+                    }),
+                    child: const Text('Clear filters'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Expanded(
               child: stock.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, __) => const Center(child: Text('Stock could not be loaded')),
                 data: (rows) {
                   if (rows.isEmpty) {
-                    final filtering = _query.trim().isNotEmpty || _lowOnly;
+                    final filtering = _query.trim().isNotEmpty || _lowOnly || _category != null || _brand != null;
                     return Center(
                       key: const Key('stockEmpty'),
                       child: Padding(
@@ -116,7 +154,14 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                               ? Icon(Icons.warning_amber, color: StorePilotColors.warning)
                               : const Icon(Icons.inventory_2_outlined),
                           title: Text(row.name),
-                          subtitle: Text('SKU ${row.sku}${row.isLow ? ' · at or below reorder level' : ''}'),
+                          subtitle: Text(
+                            [
+                              'SKU ${row.sku}',
+                              if (row.categoryName != null) row.categoryName!,
+                              if (row.brandName != null) row.brandName!,
+                              if (row.isLow) 'at or below reorder level',
+                            ].join(' · '),
+                          ),
                           trailing: Text(
                             '${formatQuantity(row.quantityMilli)} ${row.unit}',
                             style: const TextStyle(fontWeight: FontWeight.w600),

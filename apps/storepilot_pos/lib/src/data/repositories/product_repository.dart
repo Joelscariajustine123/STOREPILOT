@@ -11,6 +11,7 @@ class CatalogueProduct {
     required this.mrpPaise,
     required this.sellingPricePaise,
     this.categoryName,
+    this.brandName,
     this.hsnCode,
     this.unit = 'PCS',
     this.trackBatches = false,
@@ -23,6 +24,7 @@ class CatalogueProduct {
   final String sku;
   final String name;
   final String? categoryName;
+  final String? brandName;
   final String? hsnCode;
   final int gstRateBasisPoints;
   final int mrpPaise;
@@ -43,7 +45,14 @@ class ProductRepository {
 
   Future<Product?> findByBarcode(String code) => _db.productDao.findByBarcode(code.trim());
 
-  Future<List<Product>> search(String text, {int limit = 30}) => _db.productDao.search(text, limit: limit);
+  Future<List<Product>> search(String text, {int limit = 30, String? categoryName, String? brandName}) =>
+      _db.productDao.search(text, limit: limit, categoryName: categoryName, brandName: brandName);
+
+  /// Distinct category names on this till, for the filter menus.
+  Future<List<String>> categoryNames() => _db.productDao.distinctValues(_db.products.categoryName);
+
+  /// Distinct brand names on this till, for the filter menus.
+  Future<List<String>> brandNames() => _db.productDao.distinctValues(_db.products.brandName);
 
   Future<int> stockFor(String productId) => _db.productDao.stockFor(productId);
 
@@ -58,6 +67,7 @@ class ProductRepository {
             sku: item.sku,
             name: item.name,
             categoryName: Value(item.categoryName),
+            brandName: Value(item.brandName),
             hsnCode: Value(item.hsnCode),
             gstRateBasisPoints: Value(item.gstRateBasisPoints),
             mrpPaise: item.mrpPaise,

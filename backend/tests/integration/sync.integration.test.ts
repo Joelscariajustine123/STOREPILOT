@@ -268,6 +268,7 @@ describe('pulling the catalogue', () => {
     expect(withBarcode.mrp).toBe('130.00');
     expect(withBarcode.sellingPrice).toBe('118.00');
     expect(Array.isArray(withBarcode.stock)).toBe(true);
+    expect(withBarcode).toHaveProperty('brandName');
   });
 
   it('pulls customers with their outstanding balance', async () => {

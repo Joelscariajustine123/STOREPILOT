@@ -8,7 +8,25 @@ final Provider<StockRepository> stockRepositoryProvider =
           branchId: ref.watch(terminalConfigProvider).branchId,
         ));
 
-/// Stock list keyed by a record of the search text and low-stock filter.
-final stockListProvider = StreamProvider.autoDispose.family<List<ProductStock>, ({String query, bool lowOnly})>(
-  (ref, filter) => ref.watch(stockRepositoryProvider).watchStock(query: filter.query, lowStockOnly: filter.lowOnly),
+/// Filter values for the stock list. A null category or brand means "all".
+typedef StockFilter = ({String query, bool lowOnly, String? category, String? brand});
+
+/// Stock list for the search text, low-stock switch, category and brand.
+final stockListProvider = StreamProvider.autoDispose.family<List<ProductStock>, StockFilter>(
+  (ref, filter) => ref.watch(stockRepositoryProvider).watchStock(
+        query: filter.query,
+        lowStockOnly: filter.lowOnly,
+        categoryName: filter.category,
+        brandName: filter.brand,
+      ),
+);
+
+/// Category names on this till, for the filter menu.
+final categoryOptionsProvider = FutureProvider.autoDispose<List<String>>(
+  (ref) => ref.watch(productRepositoryProvider).categoryNames(),
+);
+
+/// Brand names on this till, for the filter menu.
+final brandOptionsProvider = FutureProvider.autoDispose<List<String>>(
+  (ref) => ref.watch(productRepositoryProvider).brandNames(),
 );

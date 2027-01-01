@@ -22,7 +22,7 @@ final Provider<GoRouter> ownerRouterProvider = Provider<GoRouter>((ref) {
         SessionLoading() => location == '/splash' ? null : '/splash',
         SessionSignedOut() => location == '/login' ? null : '/login',
         SessionSignedIn(:final user) when !user.can(Permissions.reportsRead) =>
-          location == '/no-access' ? null : '/no-access',
+          (location == '/no-access' || location == '/profile') ? null : '/no-access',
         SessionSignedIn() => (location == '/login' || location == '/splash' || location == '/no-access') ? '/' : null,
       };
     },
@@ -36,6 +36,7 @@ final Provider<GoRouter> ownerRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (context, state) => const OwnerDashboardScreen()),
       GoRoute(path: '/sales', builder: (context, state) => const SalesScreen()),
       GoRoute(path: '/reports', builder: (context, state) => const ReportsScreen()),
+      GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen(appName: 'StorePilot Owner')),
     ],
   );
 });

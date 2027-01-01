@@ -21,6 +21,12 @@ class PosHomeScreen extends ConsumerWidget {
         title: const Text('StorePilot POS'),
         actions: [
           IconButton(
+            key: const Key('openProfile'),
+            tooltip: 'My profile',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => context.go('/profile'),
+          ),
+          IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
             onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),

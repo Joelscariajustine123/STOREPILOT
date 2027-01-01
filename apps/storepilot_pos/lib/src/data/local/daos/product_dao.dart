@@ -15,14 +15,35 @@ class ProductDao extends DatabaseAccessor<PosDatabase> with _$ProductDaoMixin {
     return (select(products)..where((p) => p.id.equals(link.productId))).getSingleOrNull();
   }
 
-  /// Name, SKU or barcode search for the product search box.
-  Future<List<Product>> search(String text, {int limit = 30}) {
+  /// Name or SKU search, optionally limited to one category and/or brand.
+  Future<List<Product>> search(String text, {int limit = 30, String? categoryName, String? brandName}) {
     final needle = '%${text.trim().toLowerCase()}%';
     return (select(products)
-          ..where((p) => (p.name.lower().like(needle) | p.sku.lower().like(needle)) & p.isActive.equals(true))
+          ..where((p) =>
+              (p.name.lower().like(needle) | p.sku.lower().like(needle)) &
+              p.isActive.equals(true) &
+              matchesFilter(p, categoryName: categoryName, brandName: brandName))
           ..orderBy([(p) => OrderingTerm.asc(p.name)])
           ..limit(limit))
         .get();
+  }
+
+  /// Category and brand filter as a SQL condition. A null filter matches every product.
+  Expression<bool> matchesFilter(Products p, {String? categoryName, String? brandName}) {
+    Expression<bool> condition = const Constant(true);
+    if (categoryName != null) condition = condition & p.categoryName.equals(categoryName);
+    if (brandName != null) condition = condition & p.brandName.equals(brandName);
+    return condition;
+  }
+
+  /// Sorted, distinct non-empty values of one text column (category or brand names).
+  Future<List<String>> distinctValues(GeneratedColumn<String> column) async {
+    final query = selectOnly(products, distinct: true)
+      ..addColumns([column])
+      ..where(column.isNotNull())
+      ..orderBy([OrderingTerm.asc(column)]);
+    final rows = await query.map((row) => row.read(column)).get();
+    return [for (final value in rows) if (value != null && value.isNotEmpty) value];
   }
 
   Future<void> upsertProducts(List<ProductsCompanion> rows) =>

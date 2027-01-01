@@ -43,6 +43,12 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
         actions: [
           IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: _refresh),
           IconButton(
+            key: const Key('openProfile'),
+            tooltip: 'My profile',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => context.push('/profile'),
+          ),
+          IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
             onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),
@@ -81,18 +87,21 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
               ],
             ),
           ),
+          if (user?.can(Permissions.inventoryRead) ?? false)
           _card(
             'card-stock',
             'Stock value',
             stock,
             (StockValue s) => Text(formatAmount(s.totalValue), style: _big(context)),
           ),
+          if (user?.can(Permissions.customerWrite) ?? false)
           _card(
             'card-receivables',
             'Customers owe you',
             receivables,
             (OutstandingTotal t) => Text('${formatAmount(t.total)} from ${t.parties} customers'),
           ),
+          if (user?.can(Permissions.supplierWrite) ?? false)
           _card(
             'card-payables',
             'You owe suppliers',

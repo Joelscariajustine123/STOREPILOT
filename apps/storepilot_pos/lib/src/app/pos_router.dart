@@ -22,7 +22,7 @@ final Provider<GoRouter> posRouterProvider = Provider<GoRouter>((ref) {
         SessionLoading() => location == '/splash' ? null : '/splash',
         SessionSignedOut() => location == '/login' ? null : '/login',
         SessionSignedIn(:final user) when !user.can(Permissions.billingCreate) =>
-          location == '/no-access' ? null : '/no-access',
+          (location == '/no-access' || location == '/profile') ? null : '/no-access',
         SessionSignedIn(:final user) when location == '/products' && !user.can(Permissions.inventoryRead) => '/',
         SessionSignedIn() => (location == '/login' || location == '/splash' || location == '/no-access') ? '/' : null,
       };
@@ -37,6 +37,7 @@ final Provider<GoRouter> posRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (context, state) => const PosHomeScreen()),
       GoRoute(path: '/billing', builder: (context, state) => const BillingScreen()),
       GoRoute(path: '/products', builder: (context, state) => const ProductsScreen()),
+      GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen(appName: 'StorePilot POS')),
     ],
   );
 });

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storepilot_pos/src/data/local/pos_database.dart';
 import 'package:storepilot_pos/src/data/repositories/product_repository.dart';
+import 'package:storepilot_pos/src/data/repositories/stock_repository.dart';
 import 'support/pos_test_helpers.dart';
 
 void main() {
@@ -23,6 +24,22 @@ void main() {
     expect((await products.search('neem')).map((p) => p.id), [soapId]);
     expect((await products.search('RICE-5')).map((p) => p.id), [riceId]);
     expect(await products.search('nothing-matches'), isEmpty);
+  });
+
+  test('category and brand filters narrow search and stock results', () async {
+    expect((await products.search('', categoryName: 'Grocery')).map((p) => p.id), [riceId]);
+    expect((await products.search('', brandName: 'Neem Care')).map((p) => p.id), [soapId]);
+    expect(await products.search('', categoryName: 'Grocery', brandName: 'Neem Care'), isEmpty);
+
+    final stock = StockRepository(db, branchId: 'branch-test');
+    final grocery = await stock.watchStock(categoryName: 'Grocery').first;
+    expect(grocery.map((row) => row.productId), [riceId]);
+    expect(grocery.single.brandName, 'Daawat');
+  });
+
+  test('category and brand names are listed once each, sorted', () async {
+    expect(await products.categoryNames(), ['Grocery', 'Personal care']);
+    expect(await products.brandNames(), ['Daawat', 'Neem Care']);
   });
 
   test('stock is available locally for the billing screen', () async {

@@ -15,6 +15,8 @@ class ProductStock {
     required this.unit,
     required this.quantityMilli,
     required this.reorderLevelMilli,
+    this.categoryName,
+    this.brandName,
   });
 
   final String productId;
@@ -23,6 +25,8 @@ class ProductStock {
   final String unit;
   final int quantityMilli;
   final int reorderLevelMilli;
+  final String? categoryName;
+  final String? brandName;
 
   bool get isLow => reorderLevelMilli > 0 && quantityMilli <= reorderLevelMilli;
 }
@@ -40,8 +44,13 @@ class StockRepository {
   final DateTime Function() _clock;
   final Uuid _uuid;
 
-  /// Active products with their stock, filtered by name or SKU and optionally to low stock.
-  Stream<List<ProductStock>> watchStock({String query = '', bool lowStockOnly = false}) {
+  /// Active products with their stock, filtered by name or SKU, category, brand, and optionally low stock.
+  Stream<List<ProductStock>> watchStock({
+    String query = '',
+    bool lowStockOnly = false,
+    String? categoryName,
+    String? brandName,
+  }) {
     final products = _db.products;
     final levels = _db.stockLevels;
     final needle = '%${query.trim().toLowerCase()}%';
@@ -50,7 +59,8 @@ class StockRepository {
       leftOuterJoin(levels, levels.productId.equalsExp(products.id)),
     ]);
     select.where(products.isActive.equals(true) &
-        (products.name.lower().like(needle) | products.sku.lower().like(needle)));
+        (products.name.lower().like(needle) | products.sku.lower().like(needle)) &
+        _db.productDao.matchesFilter(products, categoryName: categoryName, brandName: brandName));
     if (lowStockOnly) {
       select.where(levels.reorderLevelMilli.isBiggerThanValue(0) &
           levels.quantityMilli.isSmallerOrEqual(levels.reorderLevelMilli));
@@ -66,6 +76,8 @@ class StockRepository {
               unit: row.read(products.unit)!,
               quantityMilli: row.read(levels.quantityMilli) ?? 0,
               reorderLevelMilli: row.read(levels.reorderLevelMilli) ?? 0,
+              categoryName: row.read(products.categoryName),
+              brandName: row.read(products.brandName),
             ),
         ]);
   }

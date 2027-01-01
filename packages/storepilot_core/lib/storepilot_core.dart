@@ -16,6 +16,7 @@ export 'src/network/api_endpoints.dart';
 export 'src/network/failure_mapper.dart';
 export 'src/presentation/access_denied_screen.dart';
 export 'src/presentation/login_screen.dart';
+export 'src/presentation/profile_screen.dart';
 export 'src/presentation/splash_screen.dart';
 export 'src/theme/storepilot_colors.dart';
 export 'src/theme/storepilot_theme.dart';

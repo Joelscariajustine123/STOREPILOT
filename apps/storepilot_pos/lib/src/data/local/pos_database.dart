@@ -30,7 +30,7 @@ class PosDatabase extends _$PosDatabase {
   factory PosDatabase.inMemory() => PosDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -41,6 +41,9 @@ class PosDatabase extends _$PosDatabase {
           }
           if (from < 3) {
             await m.createTable(syncStates);
+          }
+          if (from < 4) {
+            await m.addColumn(products, products.brandName);
           }
         },
         beforeOpen: (details) async {

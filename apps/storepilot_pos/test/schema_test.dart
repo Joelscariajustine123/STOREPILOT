@@ -6,7 +6,7 @@ void main() {
     final db = PosDatabase.inMemory();
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 4);
     expect(await db.select(db.syncStates).get(), isEmpty);
     expect(await db.productDao.countProducts(), 0);
     expect(await db.outboxDao.pending(), isEmpty);

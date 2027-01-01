@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storepilot_core/storepilot_core.dart';
 import '../../app/pos_providers.dart';
+import '../common/filter_menu.dart';
+import '../products/products_providers.dart';
 import '../../data/local/pos_database.dart';
 import '../../domain/sale_draft.dart';
 import '../../domain/cart.dart';
@@ -20,6 +22,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   final TextEditingController _barcode = TextEditingController();
   final TextEditingController _search = TextEditingController();
   List<Product> _results = const [];
+  String? _category;
+  String? _brand;
 
   @override
   void dispose() {
@@ -28,10 +32,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     super.dispose();
   }
 
-  Future<void> _onSearch(String text) async {
-    final found = text.trim().isEmpty
+  Future<void> _onSearch(String text) => _runSearch(text);
+
+  /// Searches by name or SKU, limited to the chosen category and brand.
+  Future<void> _runSearch([String? text]) async {
+    final query = (text ?? _search.text).trim();
+    final hasFilter = _category != null || _brand != null;
+    final found = query.isEmpty && !hasFilter
         ? const <Product>[]
-        : await ref.read(productRepositoryProvider).search(text.trim());
+        : await ref.read(productRepositoryProvider).search(query, categoryName: _category, brandName: _brand);
     if (mounted) setState(() => _results = found);
   }
 
@@ -99,7 +108,37 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     decoration: const InputDecoration(labelText: 'Search by name or SKU', prefixIcon: Icon(Icons.search)),
                     onChanged: _onSearch,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      FilterMenu(
+                        key: const Key('billingCategoryFilter'),
+                        label: 'Category',
+                        allLabel: 'All categories',
+                        value: _category,
+                        options: ref.watch(categoryOptionsProvider).value ?? const <String>[],
+                        onChanged: (value) {
+                          setState(() => _category = value);
+                          _runSearch();
+                        },
+                      ),
+                      FilterMenu(
+                        key: const Key('billingBrandFilter'),
+                        label: 'Brand',
+                        allLabel: 'All brands',
+                        value: _brand,
+                        options: ref.watch(brandOptionsProvider).value ?? const <String>[],
+                        onChanged: (value) {
+                          setState(() => _brand = value);
+                          _runSearch();
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   Expanded(
                     child: ListView(
                       children: [

@@ -7,6 +7,7 @@ class Products extends Table {
   TextColumn get sku => text()();
   TextColumn get name => text()();
   TextColumn get categoryName => text().nullable()();
+  TextColumn get brandName => text().nullable()();
   TextColumn get hsnCode => text().nullable()();
   IntColumn get gstRateBasisPoints => integer().withDefault(const Constant(0))();
   IntColumn get mrpPaise => integer()();

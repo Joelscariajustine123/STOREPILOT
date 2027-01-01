@@ -209,6 +209,7 @@ class SyncService {
           sku: p['sku'] as String,
           name: p['name'] as String,
           categoryName: Value(p['categoryName'] as String?),
+          brandName: Value(p['brandName'] as String?),
           hsnCode: Value(p['hsnCode'] as String?),
           gstRateBasisPoints: Value(Money.parse(p['gstRate'] as String).paise),
           mrpPaise: Money.parse(p['mrp'] as String).paise,
