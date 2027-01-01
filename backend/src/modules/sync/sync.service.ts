@@ -5,7 +5,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { purchaseLine, sumDecimals, toPaise } from '../../common/money/invoice-math.js';
 import { toDateOnly } from '../../common/validation/dates.js';
 import type { AuthPrincipal } from '../auth/auth.types.js';
-import { applyStockChange } from '../inventory/stock-ledger.js';
+import { compareBatchesForSale, applyStockChange } from '../inventory/stock-ledger.js';
 import {
   saleSyncPayload,
   stockSyncPayload,
@@ -120,7 +120,7 @@ export class SyncService {
         } else {
           await applyStock(tx, actor, parsed.data as StockSyncPayload);
         }
-      });
+      }, { isolationLevel: 'ReadCommitted' });
       return { clientUuid, status: 'SYNCED' };
     } catch (err) {
       if (isSyncRecordClaimConflict(err)) {
@@ -174,7 +174,7 @@ export class SyncService {
         take: query.pageSize,
       }),
       this.db.syncRecord.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     return { items: rows.map(toRecordView), page: query.page, pageSize: query.pageSize, total };
   }
 
@@ -408,7 +408,7 @@ async function applySale(
   const creditAmount = sumDecimals(s.payments.filter((p) => p.method === 'CREDIT').map((p) => new D(p.amount)));
   let customerId: string | null = null;
   if (s.customerId) {
-    await tx.$queryRaw`SELECT "id" FROM "Customer" WHERE "id" = ${s.customerId}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM Customer WHERE id = ${s.customerId} FOR UPDATE`;
     const customer = await tx.customer.findFirst({ where: { id: s.customerId, businessId: actor.businessId } });
     if (!customer) throw AppError.badRequest('Unknown customer');
     customerId = customer.id;
@@ -529,10 +529,9 @@ async function allocateFifo(
   qty: Prisma.Decimal,
 ): Promise<Portion[]> {
   void businessId;
-  const batches = await tx.batch.findMany({
+  const batches = (await tx.batch.findMany({
     where: { branchId, productId, quantity: { gt: 0 } },
-    orderBy: [{ expiryDate: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
-  });
+  })).sort((a, b) => compareBatchesForSale({ expiryDate: a.expiryDate, tieBreak: a.id }, { expiryDate: b.expiryDate, tieBreak: b.id }));
   let remaining = qty;
   const portions: Portion[] = [];
   for (const batch of batches) {

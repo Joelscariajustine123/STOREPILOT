@@ -25,40 +25,41 @@ export class ReportsService {
   async salesByDay(actor: AuthPrincipal, range: Range, requestedBranch?: string) {
     const branchId = await resolveOptionalBranch(this.db, actor, requestedBranch);
     const { start, end } = timestampWindow(range);
-    const branchSql = branchId ? Prisma.sql`AND s."branchId" = ${branchId}::uuid` : Prisma.empty;
-    const refundBranchSql = branchId ? Prisma.sql`AND r."branchId" = ${branchId}::uuid` : Prisma.empty;
+    const branchSql = branchId ? Prisma.sql`AND s.branchId = ${branchId}` : Prisma.empty;
+    const refundBranchSql = branchId ? Prisma.sql`AND r.branchId = ${branchId}` : Prisma.empty;
 
     const sales = await this.db.$queryRaw<
       { day: string; bills: number; subtotal: string; discount: string; tax: string; grand: string }[]
     >`
-      SELECT to_char(s."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
-             COUNT(*)::int AS bills,
-             COALESCE(SUM(s."subtotal"), 0)::text AS subtotal,
-             COALESCE(SUM(s."discountTotal"), 0)::text AS discount,
-             COALESCE(SUM(s."taxTotal"), 0)::text AS tax,
-             COALESCE(SUM(s."grandTotal"), 0)::text AS grand
-      FROM "Sale" s
-      WHERE s."businessId" = ${actor.businessId}::uuid
-        AND s."status" = 'COMPLETED'
-        AND s."createdAt" >= ${start} AND s."createdAt" < ${end}
+      SELECT DATE_FORMAT(s.createdAt, '%Y-%m-%d') AS day,
+             CAST(COUNT(*) AS SIGNED) AS bills,
+             CAST(COALESCE(SUM(s.subtotal), 0) AS CHAR) AS subtotal,
+             CAST(COALESCE(SUM(s.discountTotal), 0) AS CHAR) AS discount,
+             CAST(COALESCE(SUM(s.taxTotal), 0) AS CHAR) AS tax,
+             CAST(COALESCE(SUM(s.grandTotal), 0) AS CHAR) AS grand
+      FROM Sale s
+      WHERE s.businessId = ${actor.businessId}
+        AND s.status = 'COMPLETED'
+        AND s.createdAt >= ${start} AND s.createdAt < ${end}
         ${branchSql}
       GROUP BY 1 ORDER BY 1`;
 
     const refunds = await this.db.$queryRaw<{ day: string; refund: string }[]>`
-      SELECT to_char(r."createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
-             COALESCE(SUM(r."refundAmount"), 0)::text AS refund
-      FROM "SalesReturn" r
-      JOIN "Sale" s ON s."id" = r."saleId"
-      WHERE s."businessId" = ${actor.businessId}::uuid
-        AND r."createdAt" >= ${start} AND r."createdAt" < ${end}
+      SELECT DATE_FORMAT(r.createdAt, '%Y-%m-%d') AS day,
+             CAST(COALESCE(SUM(r.refundAmount), 0) AS CHAR) AS refund
+      FROM SalesReturn r
+      JOIN Sale s ON s.id = r.saleId
+      WHERE s.businessId = ${actor.businessId}
+        AND r.createdAt >= ${start} AND r.createdAt < ${end}
         ${refundBranchSql}
       GROUP BY 1`;
 
     const refundByDay = new Map(refunds.map((r) => [r.day, new D(r.refund)]));
     const rows = sales.map((s) => {
+      const bills = Number(s.bills);
       const refund = refundByDay.get(s.day) ?? new D(0);
       refundByDay.delete(s.day);
-      return { day: s.day, bills: s.bills, subtotal: money(s.subtotal), discount: money(s.discount), tax: money(s.tax), grandTotal: money(s.grand), refunds: refund.toFixed(2), net: new D(s.grand).minus(refund).toFixed(2) };
+      return { day: s.day, bills, subtotal: money(s.subtotal), discount: money(s.discount), tax: money(s.tax), grandTotal: money(s.grand), refunds: refund.toFixed(2), net: new D(s.grand).minus(refund).toFixed(2) };
     });
     // Days that only had refunds still appear.
     for (const [day, refund] of refundByDay) {
@@ -87,32 +88,32 @@ export class ReportsService {
   async gst(actor: AuthPrincipal, range: Range, requestedBranch?: string) {
     const branchId = await resolveOptionalBranch(this.db, actor, requestedBranch);
     const { start, end } = timestampWindow(range);
-    const saleBranch = branchId ? Prisma.sql`AND s."branchId" = ${branchId}::uuid` : Prisma.empty;
-    const purchaseBranch = branchId ? Prisma.sql`AND p."branchId" = ${branchId}::uuid` : Prisma.empty;
+    const saleBranch = branchId ? Prisma.sql`AND s.branchId = ${branchId}` : Prisma.empty;
+    const purchaseBranch = branchId ? Prisma.sql`AND p.branchId = ${branchId}` : Prisma.empty;
 
     const output = await this.db.$queryRaw<{ rate: string; taxable: string; tax: string }[]>`
-      SELECT si."gstRate"::text AS rate,
-             COALESCE(SUM(si."lineTotal" - si."taxAmount"), 0)::text AS taxable,
-             COALESCE(SUM(si."taxAmount"), 0)::text AS tax
-      FROM "SaleItem" si
-      JOIN "Sale" s ON s."id" = si."saleId"
-      WHERE s."businessId" = ${actor.businessId}::uuid
-        AND s."status" = 'COMPLETED'
-        AND s."createdAt" >= ${start} AND s."createdAt" < ${end}
+      SELECT CAST(si.gstRate AS CHAR) AS rate,
+             CAST(COALESCE(SUM(si.lineTotal - si.taxAmount), 0) AS CHAR) AS taxable,
+             CAST(COALESCE(SUM(si.taxAmount), 0) AS CHAR) AS tax
+      FROM SaleItem si
+      JOIN Sale s ON s.id = si.saleId
+      WHERE s.businessId = ${actor.businessId}
+        AND s.status = 'COMPLETED'
+        AND s.createdAt >= ${start} AND s.createdAt < ${end}
         ${saleBranch}
-      GROUP BY si."gstRate"`;
+      GROUP BY si.gstRate`;
 
     const input = await this.db.$queryRaw<{ rate: string; taxable: string; tax: string }[]>`
-      SELECT pi."gstRate"::text AS rate,
-             COALESCE(SUM(pi."lineTotal" - pi."taxAmount"), 0)::text AS taxable,
-             COALESCE(SUM(pi."taxAmount"), 0)::text AS tax
-      FROM "PurchaseItem" pi
-      JOIN "Purchase" p ON p."id" = pi."purchaseId"
-      WHERE p."businessId" = ${actor.businessId}::uuid
-        AND p."status" = 'RECEIVED'
-        AND p."invoiceDate" >= ${range.from}::date AND p."invoiceDate" <= ${range.to}::date
+      SELECT CAST(pi.gstRate AS CHAR) AS rate,
+             CAST(COALESCE(SUM(pi.lineTotal - pi.taxAmount), 0) AS CHAR) AS taxable,
+             CAST(COALESCE(SUM(pi.taxAmount), 0) AS CHAR) AS tax
+      FROM PurchaseItem pi
+      JOIN Purchase p ON p.id = pi.purchaseId
+      WHERE p.businessId = ${actor.businessId}
+        AND p.status = 'RECEIVED'
+        AND p.invoiceDate >= CAST(${range.from} AS DATE) AND p.invoiceDate <= CAST(${range.to} AS DATE)
         ${purchaseBranch}
-      GROUP BY pi."gstRate"`;
+      GROUP BY pi.gstRate`;
 
     const byRate = new Map<string, { rate: string; outputTaxable: Prisma.Decimal; outputTax: Prisma.Decimal; inputTaxable: Prisma.Decimal; inputTax: Prisma.Decimal }>();
     const slot = (rate: string) => {
@@ -178,14 +179,14 @@ export class ReportsService {
       _sum: { refundAmount: true },
     });
     const cogs = await this.db.$queryRaw<{ cost: string }[]>`
-      SELECT COALESCE(SUM(si."quantity" * p."purchasePrice"), 0)::text AS cost
-      FROM "SaleItem" si
-      JOIN "Sale" s ON s."id" = si."saleId"
-      JOIN "Product" p ON p."id" = si."productId"
-      WHERE s."businessId" = ${actor.businessId}::uuid
-        AND s."status" = 'COMPLETED'
-        AND s."createdAt" >= ${start} AND s."createdAt" < ${end}
-        ${branchId ? Prisma.sql`AND s."branchId" = ${branchId}::uuid` : Prisma.empty}`;
+      SELECT CAST(COALESCE(SUM(si.quantity * p.purchasePrice), 0) AS CHAR) AS cost
+      FROM SaleItem si
+      JOIN Sale s ON s.id = si.saleId
+      JOIN Product p ON p.id = si.productId
+      WHERE s.businessId = ${actor.businessId}
+        AND s.status = 'COMPLETED'
+        AND s.createdAt >= ${start} AND s.createdAt < ${end}
+        ${branchId ? Prisma.sql`AND s.branchId = ${branchId}` : Prisma.empty}`;
     const expenses = await this.db.expense.aggregate({
       where: {
         businessId: actor.businessId,
@@ -251,16 +252,16 @@ export class ReportsService {
   async receivables(actor: AuthPrincipal) {
     this.requireUnscoped(actor);
     const rows = await this.db.$queryRaw<{ id: string; name: string; balance: string }[]>`
-      SELECT c."id", c."name", l."balanceAfter"::text AS balance
-      FROM "Customer" c
+      SELECT c.id, c.name, CAST(l.balanceAfter AS CHAR) AS balance
+      FROM Customer c
       JOIN LATERAL (
-        SELECT "balanceAfter" FROM "CustomerLedger"
-        WHERE "customerId" = c."id"
-        ORDER BY "createdAt" DESC, "id" DESC
+        SELECT balanceAfter FROM CustomerLedger
+        WHERE customerId = c.id
+        ORDER BY createdAt DESC, id DESC
         LIMIT 1
       ) l ON TRUE
-      WHERE c."businessId" = ${actor.businessId}::uuid AND l."balanceAfter" > 0
-      ORDER BY l."balanceAfter" DESC`;
+      WHERE c.businessId = ${actor.businessId} AND l.balanceAfter > 0
+      ORDER BY l.balanceAfter DESC`;
     const total = rows.reduce((s, r) => s.plus(r.balance), new D(0));
     return {
       items: rows.map((r) => ({ customerId: r.id, name: r.name, outstanding: money(r.balance) })),
@@ -272,12 +273,12 @@ export class ReportsService {
   async payables(actor: AuthPrincipal) {
     this.requireUnscoped(actor);
     const rows = await this.db.$queryRaw<{ id: string; name: string; opening: string; bills: string; paid: string }[]>`
-      SELECT s."id", s."name",
-             s."openingBalance"::text AS opening,
-             COALESCE((SELECT SUM(p."grandTotal") FROM "Purchase" p WHERE p."supplierId" = s."id" AND p."status" = 'RECEIVED'), 0)::text AS bills,
-             COALESCE((SELECT SUM(sp."amount") FROM "SupplierPayment" sp WHERE sp."supplierId" = s."id"), 0)::text AS paid
-      FROM "Supplier" s
-      WHERE s."businessId" = ${actor.businessId}::uuid`;
+      SELECT s.id, s.name,
+             CAST(s.openingBalance AS CHAR) AS opening,
+             CAST(COALESCE((SELECT SUM(p.grandTotal) FROM Purchase p WHERE p.supplierId = s.id AND p.status = 'RECEIVED'), 0) AS CHAR) AS bills,
+             CAST(COALESCE((SELECT SUM(sp.amount) FROM SupplierPayment sp WHERE sp.supplierId = s.id), 0) AS CHAR) AS paid
+      FROM Supplier s
+      WHERE s.businessId = ${actor.businessId}`;
     const items = rows
       .map((r) => ({ supplierId: r.id, name: r.name, payable: new D(r.opening).plus(r.bills).minus(r.paid) }))
       .filter((r) => r.payable.gt(0))

@@ -10,7 +10,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -75,15 +75,15 @@ enum SyncStatus {
 // ---------------------------------------------------------------- tenancy and access
 
 model Business {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String   @id @default(uuid()) @db.Char(36)
   code      String   @unique @db.VarChar(40) // tenant selector used at login; lowercase a-z, 0-9, hyphen
   name      String   @db.VarChar(160)
   gstin     String?  @db.VarChar(15)
   phone     String?  @db.VarChar(20)
   email     String?  @db.VarChar(254)
   address   String?  @db.Text
-  createdAt DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
 
   branches       Branch[]
   stockTransfers StockTransfer[]
@@ -103,15 +103,15 @@ model Business {
 }
 
 model Branch {
-  id         String       @id @default(uuid()) @db.Uuid
-  businessId String       @db.Uuid
+  id         String       @id @default(uuid()) @db.Char(36)
+  businessId String       @db.Char(36)
   code       String       @db.VarChar(32)
   name       String       @db.VarChar(160)
   address    String?      @db.Text
   phone      String?      @db.VarChar(20)
   status     BranchStatus @default(ACTIVE)
-  createdAt  DateTime     @default(now()) @db.Timestamptz(6)
-  updatedAt  DateTime     @updatedAt @db.Timestamptz(6)
+  createdAt  DateTime     @default(now()) @db.DateTime(3)
+  updatedAt  DateTime     @updatedAt @db.DateTime(3)
 
   business      Business        @relation(fields: [businessId], references: [id], onDelete: Restrict)
   users         User[]
@@ -131,12 +131,12 @@ model Branch {
 }
 
 model Role {
-  id         String   @id @default(uuid()) @db.Uuid
-  businessId String?  @db.Uuid // null = system role shared by all businesses
+  id         String   @id @default(uuid()) @db.Char(36)
+  businessId String?  @db.Char(36) // null = system role shared by all businesses
   key        String   @db.VarChar(40) // SUPER_ADMIN, OWNER, MANAGER, CASHIER, ACCOUNTANT or custom
   name       String   @db.VarChar(80)
   isSystem   Boolean  @default(false)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.DateTime(3)
 
   business    Business?        @relation(fields: [businessId], references: [id], onDelete: Restrict)
   users       User[]
@@ -146,15 +146,15 @@ model Role {
 }
 
 model Permission {
-  id          String           @id @default(uuid()) @db.Uuid
+  id          String           @id @default(uuid()) @db.Char(36)
   key         String           @unique @db.VarChar(80) // e.g. "billing:create", "reports:read"
   description String           @db.VarChar(255)
   roles       RolePermission[]
 }
 
 model RolePermission {
-  roleId       String     @db.Uuid
-  permissionId String     @db.Uuid
+  roleId       String     @db.Char(36)
+  permissionId String     @db.Char(36)
   role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
@@ -162,19 +162,19 @@ model RolePermission {
 }
 
 model User {
-  id                  String    @id @default(uuid()) @db.Uuid
-  businessId          String    @db.Uuid
-  branchId            String?   @db.Uuid // null = access to all branches (owner/admin level)
-  roleId              String    @db.Uuid
+  id                  String    @id @default(uuid()) @db.Char(36)
+  businessId          String    @db.Char(36)
+  branchId            String?   @db.Char(36) // null = access to all branches (owner/admin level)
+  roleId              String    @db.Char(36)
   email               String    @db.VarChar(254)
   name                String    @db.VarChar(120)
   passwordHash        String    @db.VarChar(255)
   isActive            Boolean   @default(true)
   failedLoginAttempts Int       @default(0)
-  lockedUntil         DateTime? @db.Timestamptz(6)
-  lastLoginAt         DateTime? @db.Timestamptz(6)
-  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+  lockedUntil         DateTime? @db.DateTime(3)
+  lastLoginAt         DateTime? @db.DateTime(3)
+  createdAt           DateTime  @default(now()) @db.DateTime(3)
+  updatedAt           DateTime  @updatedAt @db.DateTime(3)
 
   business      Business       @relation(fields: [businessId], references: [id], onDelete: Restrict)
   branch        Branch?        @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -190,15 +190,15 @@ model User {
 }
 
 model RefreshToken {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
+  id        String    @id @default(uuid()) @db.Char(36)
+  userId    String    @db.Char(36)
   tokenHash String    @unique @db.VarChar(128) // SHA-256 of the opaque token; never store the raw value
-  familyId  String    @db.Uuid // rotation family, revoked together on reuse detection
-  expiresAt DateTime  @db.Timestamptz(6)
-  revokedAt DateTime? @db.Timestamptz(6)
+  familyId  String    @db.Char(36) // rotation family, revoked together on reuse detection
+  expiresAt DateTime  @db.DateTime(3)
+  revokedAt DateTime? @db.DateTime(3)
   userAgent String?   @db.VarChar(255)
   ipAddress String?   @db.VarChar(64)
-  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.DateTime(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -209,11 +209,11 @@ model RefreshToken {
 // ---------------------------------------------------------------- catalogue
 
 model Category {
-  id         String   @id @default(uuid()) @db.Uuid
-  businessId String   @db.Uuid
-  parentId   String?  @db.Uuid
+  id         String   @id @default(uuid()) @db.Char(36)
+  businessId String   @db.Char(36)
+  parentId   String?  @db.Char(36)
   name       String   @db.VarChar(120)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.DateTime(3)
 
   business Business   @relation(fields: [businessId], references: [id], onDelete: Restrict)
   parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
@@ -225,10 +225,10 @@ model Category {
 }
 
 model Brand {
-  id         String   @id @default(uuid()) @db.Uuid
-  businessId String   @db.Uuid
+  id         String   @id @default(uuid()) @db.Char(36)
+  businessId String   @db.Char(36)
   name       String   @db.VarChar(120)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.DateTime(3)
 
   business Business  @relation(fields: [businessId], references: [id], onDelete: Restrict)
   products Product[]
@@ -237,10 +237,10 @@ model Brand {
 }
 
 model Product {
-  id            String   @id @default(uuid()) @db.Uuid
-  businessId    String   @db.Uuid
-  categoryId    String?  @db.Uuid
-  brandId       String?  @db.Uuid
+  id            String   @id @default(uuid()) @db.Char(36)
+  businessId    String   @db.Char(36)
+  categoryId    String?  @db.Char(36)
+  brandId       String?  @db.Char(36)
   sku           String   @db.VarChar(64)
   name          String   @db.VarChar(200)
   description   String?  @db.Text
@@ -252,8 +252,8 @@ model Product {
   imageUrl      String?  @db.VarChar(500)
   trackBatches  Boolean  @default(false)
   isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @db.DateTime(3)
+  updatedAt     DateTime @updatedAt @db.DateTime(3)
 
   business       Business        @relation(fields: [businessId], references: [id], onDelete: Restrict)
   category       Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -273,11 +273,11 @@ model Product {
 }
 
 model Barcode {
-  id         String   @id @default(uuid()) @db.Uuid
-  productId  String   @db.Uuid
-  businessId String   @db.Uuid
+  id         String   @id @default(uuid()) @db.Char(36)
+  productId  String   @db.Char(36)
+  businessId String   @db.Char(36)
   code       String   @db.VarChar(64)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.DateTime(3)
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
@@ -286,13 +286,13 @@ model Barcode {
 }
 
 model ProductPrice {
-  id            String   @id @default(uuid()) @db.Uuid
-  productId     String   @db.Uuid
-  branchId      String?  @db.Uuid // null = applies to all branches
+  id            String   @id @default(uuid()) @db.Char(36)
+  productId     String   @db.Char(36)
+  branchId      String?  @db.Char(36) // null = applies to all branches
   mrp           Decimal  @db.Decimal(12, 2)
   sellingPrice  Decimal  @db.Decimal(12, 2)
-  effectiveFrom DateTime @default(now()) @db.Timestamptz(6)
-  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  effectiveFrom DateTime @default(now()) @db.DateTime(3)
+  createdAt     DateTime @default(now()) @db.DateTime(3)
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   branch  Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -303,12 +303,12 @@ model ProductPrice {
 // ---------------------------------------------------------------- inventory
 
 model Inventory {
-  id           String   @id @default(uuid()) @db.Uuid
-  branchId     String   @db.Uuid
-  productId    String   @db.Uuid
+  id           String   @id @default(uuid()) @db.Char(36)
+  branchId     String   @db.Char(36)
+  productId    String   @db.Char(36)
   quantity     Decimal  @default(0) @db.Decimal(12, 3)
   reorderLevel Decimal  @default(0) @db.Decimal(12, 3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.DateTime(3)
 
   branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -317,13 +317,13 @@ model Inventory {
 }
 
 model Batch {
-  id          String    @id @default(uuid()) @db.Uuid
-  branchId    String    @db.Uuid
-  productId   String    @db.Uuid
+  id          String    @id @default(uuid()) @db.Char(36)
+  branchId    String    @db.Char(36)
+  productId   String    @db.Char(36)
   batchNumber String    @db.VarChar(64)
   expiryDate  DateTime? @db.Date
   quantity    Decimal   @default(0) @db.Decimal(12, 3)
-  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.DateTime(3)
 
   branch     Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
   product    Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -336,16 +336,16 @@ model Batch {
 
 /// A stock move between two branches. Both legs are posted in one transaction as TRANSFER_OUT and TRANSFER_IN movements.
 model StockTransfer {
-  id           String   @id @default(uuid()) @db.Uuid
-  businessId   String   @db.Uuid
-  clientUuid   String?  @db.Uuid
-  fromBranchId String   @db.Uuid
-  toBranchId   String   @db.Uuid
-  productId    String   @db.Uuid
+  id           String   @id @default(uuid()) @db.Char(36)
+  businessId   String   @db.Char(36)
+  clientUuid   String?  @db.Char(36)
+  fromBranchId String   @db.Char(36)
+  toBranchId   String   @db.Char(36)
+  productId    String   @db.Char(36)
   quantity     Decimal  @db.Decimal(12, 3)
   note         String?  @db.VarChar(255)
-  createdById  String?  @db.Uuid
-  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  createdById  String?  @db.Char(36)
+  createdAt    DateTime @default(now()) @db.DateTime(3)
 
   business   Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
   fromBranch Branch   @relation("TransfersOut", fields: [fromBranchId], references: [id], onDelete: Restrict)
@@ -358,17 +358,17 @@ model StockTransfer {
 }
 
 model StockMovement {
-  id            String            @id @default(uuid()) @db.Uuid
-  branchId      String            @db.Uuid
-  productId     String            @db.Uuid
-  batchId       String?           @db.Uuid
+  id            String            @id @default(uuid()) @db.Char(36)
+  branchId      String            @db.Char(36)
+  productId     String            @db.Char(36)
+  batchId       String?           @db.Char(36)
   type          StockMovementType
   quantityDelta Decimal           @db.Decimal(12, 3) // signed: + inward, - outward
   referenceType String?           @db.VarChar(40)
-  referenceId   String?           @db.Uuid
+  referenceId   String?           @db.Char(36)
   note          String?           @db.VarChar(255)
-  createdById   String?           @db.Uuid
-  createdAt     DateTime          @default(now()) @db.Timestamptz(6)
+  createdById   String?           @db.Char(36)
+  createdAt     DateTime          @default(now()) @db.DateTime(3)
 
   branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -381,8 +381,8 @@ model StockMovement {
 // ---------------------------------------------------------------- suppliers and purchasing
 
 model Supplier {
-  id             String   @id @default(uuid()) @db.Uuid
-  businessId     String   @db.Uuid
+  id             String   @id @default(uuid()) @db.Char(36)
+  businessId     String   @db.Char(36)
   name           String   @db.VarChar(160)
   gstin          String?  @db.VarChar(15)
   phone          String?  @db.VarChar(20)
@@ -390,8 +390,8 @@ model Supplier {
   address        String?  @db.Text
   openingBalance Decimal  @default(0) @db.Decimal(12, 2)
   isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @db.DateTime(3)
+  updatedAt      DateTime @updatedAt @db.DateTime(3)
 
   business  Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
   purchases Purchase[]
@@ -401,10 +401,10 @@ model Supplier {
 }
 
 model Purchase {
-  id            String         @id @default(uuid()) @db.Uuid
-  businessId    String         @db.Uuid
-  branchId      String         @db.Uuid
-  supplierId    String         @db.Uuid
+  id            String         @id @default(uuid()) @db.Char(36)
+  businessId    String         @db.Char(36)
+  branchId      String         @db.Char(36)
+  supplierId    String         @db.Char(36)
   invoiceNumber String         @db.VarChar(64)
   invoiceDate   DateTime       @db.Date
   status        PurchaseStatus @default(ORDERED)
@@ -413,10 +413,10 @@ model Purchase {
   taxTotal      Decimal        @default(0) @db.Decimal(12, 2)
   grandTotal    Decimal        @default(0) @db.Decimal(12, 2)
   paidAmount    Decimal        @default(0) @db.Decimal(12, 2)
-  clientUuid    String?        @unique @db.Uuid
-  createdById   String?        @db.Uuid
-  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
-  updatedAt     DateTime       @updatedAt @db.Timestamptz(6)
+  clientUuid    String?        @unique @db.Char(36)
+  createdById   String?        @db.Char(36)
+  createdAt     DateTime       @default(now()) @db.DateTime(3)
+  updatedAt     DateTime       @updatedAt @db.DateTime(3)
 
   business Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
   branch   Branch            @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -429,9 +429,9 @@ model Purchase {
 }
 
 model PurchaseItem {
-  id          String    @id @default(uuid()) @db.Uuid
-  purchaseId  String    @db.Uuid
-  productId   String    @db.Uuid
+  id          String    @id @default(uuid()) @db.Char(36)
+  purchaseId  String    @db.Char(36)
+  productId   String    @db.Char(36)
   batchNumber String?   @db.VarChar(64)
   expiryDate  DateTime? @db.Date
   quantity    Decimal   @db.Decimal(12, 3)
@@ -448,14 +448,14 @@ model PurchaseItem {
 }
 
 model SupplierPayment {
-  id          String        @id @default(uuid()) @db.Uuid
-  supplierId  String        @db.Uuid
-  purchaseId  String?       @db.Uuid
+  id          String        @id @default(uuid()) @db.Char(36)
+  supplierId  String        @db.Char(36)
+  purchaseId  String?       @db.Char(36)
   amount      Decimal       @db.Decimal(12, 2)
   method      PaymentMethod
   reference   String?       @db.VarChar(120)
-  paidAt      DateTime      @default(now()) @db.Timestamptz(6)
-  createdById String?       @db.Uuid
+  paidAt      DateTime      @default(now()) @db.DateTime(3)
+  createdById String?       @db.Char(36)
 
   supplier Supplier  @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   purchase Purchase? @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
@@ -466,8 +466,8 @@ model SupplierPayment {
 // ---------------------------------------------------------------- customers
 
 model Customer {
-  id           String   @id @default(uuid()) @db.Uuid
-  businessId   String   @db.Uuid
+  id           String   @id @default(uuid()) @db.Char(36)
+  businessId   String   @db.Char(36)
   name         String   @db.VarChar(160)
   phone        String?  @db.VarChar(20)
   email        String?  @db.VarChar(254)
@@ -476,8 +476,8 @@ model Customer {
   creditLimit  Decimal  @default(0) @db.Decimal(12, 2)
   rewardPoints Decimal  @default(0) @db.Decimal(12, 2)
   isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @db.DateTime(3)
 
   business Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
   sales    Sale[]
@@ -488,14 +488,14 @@ model Customer {
 }
 
 model CustomerLedger {
-  id           String          @id @default(uuid()) @db.Uuid
-  customerId   String          @db.Uuid
+  id           String          @id @default(uuid()) @db.Char(36)
+  customerId   String          @db.Char(36)
   type         LedgerEntryType
   amount       Decimal         @db.Decimal(12, 2) // signed: + increases what the customer owes
   balanceAfter Decimal         @db.Decimal(12, 2)
-  referenceId  String?         @db.Uuid
+  referenceId  String?         @db.Char(36)
   note         String?         @db.VarChar(255)
-  createdAt    DateTime        @default(now()) @db.Timestamptz(6)
+  createdAt    DateTime        @default(now()) @db.DateTime(3)
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
 
@@ -505,16 +505,16 @@ model CustomerLedger {
 // ---------------------------------------------------------------- sales and billing
 
 model CashRegister {
-  id           String             @id @default(uuid()) @db.Uuid
-  businessId   String             @db.Uuid
-  branchId     String             @db.Uuid
-  cashierId    String             @db.Uuid
+  id           String             @id @default(uuid()) @db.Char(36)
+  businessId   String             @db.Char(36)
+  branchId     String             @db.Char(36)
+  cashierId    String             @db.Char(36)
   status       CashRegisterStatus @default(OPEN)
   openingCash  Decimal            @db.Decimal(12, 2)
   expectedCash Decimal?           @db.Decimal(12, 2)
   closingCash  Decimal?           @db.Decimal(12, 2)
-  openedAt     DateTime           @default(now()) @db.Timestamptz(6)
-  closedAt     DateTime?          @db.Timestamptz(6)
+  openedAt     DateTime           @default(now()) @db.DateTime(3)
+  closedAt     DateTime?          @db.DateTime(3)
 
   branch  Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
   cashier User   @relation(fields: [cashierId], references: [id], onDelete: Restrict)
@@ -524,12 +524,12 @@ model CashRegister {
 }
 
 model Sale {
-  id             String     @id @default(uuid()) @db.Uuid
-  businessId     String     @db.Uuid
-  branchId       String     @db.Uuid
-  cashRegisterId String?    @db.Uuid
-  cashierId      String     @db.Uuid
-  customerId     String?    @db.Uuid
+  id             String     @id @default(uuid()) @db.Char(36)
+  businessId     String     @db.Char(36)
+  branchId       String     @db.Char(36)
+  cashRegisterId String?    @db.Char(36)
+  cashierId      String     @db.Char(36)
+  customerId     String?    @db.Char(36)
   billNumber     String     @db.VarChar(40)
   status         SaleStatus @default(COMPLETED)
   subtotal       Decimal    @default(0) @db.Decimal(12, 2)
@@ -537,11 +537,11 @@ model Sale {
   taxTotal       Decimal    @default(0) @db.Decimal(12, 2)
   roundOff       Decimal    @default(0) @db.Decimal(12, 2)
   grandTotal     Decimal    @default(0) @db.Decimal(12, 2)
-  clientUuid     String     @unique @db.Uuid // idempotency key from the POS
+  clientUuid     String     @unique @db.Char(36) // idempotency key from the POS
   deviceId       String?    @db.VarChar(64)
-  cancelledAt    DateTime?  @db.Timestamptz(6)
-  createdAt      DateTime   @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime   @updatedAt @db.Timestamptz(6)
+  cancelledAt    DateTime?  @db.DateTime(3)
+  createdAt      DateTime   @default(now()) @db.DateTime(3)
+  updatedAt      DateTime   @updatedAt @db.DateTime(3)
 
   business     Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
   branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -558,10 +558,10 @@ model Sale {
 }
 
 model SaleItem {
-  id        String  @id @default(uuid()) @db.Uuid
-  saleId    String  @db.Uuid
-  productId String  @db.Uuid
-  batchId   String? @db.Uuid
+  id        String  @id @default(uuid()) @db.Char(36)
+  saleId    String  @db.Char(36)
+  productId String  @db.Char(36)
+  batchId   String? @db.Char(36)
   quantity  Decimal @db.Decimal(12, 3)
   unitPrice Decimal @db.Decimal(12, 2)
   discount  Decimal @default(0) @db.Decimal(12, 2)
@@ -579,12 +579,12 @@ model SaleItem {
 }
 
 model Payment {
-  id        String        @id @default(uuid()) @db.Uuid
-  saleId    String        @db.Uuid
+  id        String        @id @default(uuid()) @db.Char(36)
+  saleId    String        @db.Char(36)
   method    PaymentMethod
   amount    Decimal       @db.Decimal(12, 2)
   reference String?       @db.VarChar(120)
-  createdAt DateTime      @default(now()) @db.Timestamptz(6)
+  createdAt DateTime      @default(now()) @db.DateTime(3)
 
   sale Sale @relation(fields: [saleId], references: [id], onDelete: Restrict)
 
@@ -592,14 +592,14 @@ model Payment {
 }
 
 model SalesReturn {
-  id           String   @id @default(uuid()) @db.Uuid
-  saleId       String   @db.Uuid
-  branchId     String   @db.Uuid
+  id           String   @id @default(uuid()) @db.Char(36)
+  saleId       String   @db.Char(36)
+  branchId     String   @db.Char(36)
   refundAmount Decimal  @db.Decimal(12, 2)
   reason       String?  @db.VarChar(255)
-  clientUuid   String?  @unique @db.Uuid
-  createdById  String?  @db.Uuid
-  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  clientUuid   String?  @unique @db.Char(36)
+  createdById  String?  @db.Char(36)
+  createdAt    DateTime @default(now()) @db.DateTime(3)
 
   sale  Sale              @relation(fields: [saleId], references: [id], onDelete: Restrict)
   items SalesReturnItem[]
@@ -608,9 +608,9 @@ model SalesReturn {
 }
 
 model SalesReturnItem {
-  id         String  @id @default(uuid()) @db.Uuid
-  returnId   String  @db.Uuid
-  saleItemId String  @db.Uuid
+  id         String  @id @default(uuid()) @db.Char(36)
+  returnId   String  @db.Char(36)
+  saleItemId String  @db.Char(36)
   quantity   Decimal @db.Decimal(12, 3)
   amount     Decimal @db.Decimal(12, 2)
 
@@ -623,15 +623,15 @@ model SalesReturnItem {
 // ---------------------------------------------------------------- finance
 
 model Expense {
-  id          String   @id @default(uuid()) @db.Uuid
-  businessId  String   @db.Uuid
-  branchId    String?  @db.Uuid
+  id          String   @id @default(uuid()) @db.Char(36)
+  businessId  String   @db.Char(36)
+  branchId    String?  @db.Char(36)
   category    String   @db.VarChar(80)
   description String?  @db.VarChar(255)
   amount      Decimal  @db.Decimal(12, 2)
   paidAt      DateTime @db.Date
-  createdById String?  @db.Uuid
-  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  createdById String?  @db.Char(36)
+  createdAt   DateTime @default(now()) @db.DateTime(3)
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
   branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -642,14 +642,14 @@ model Expense {
 // ---------------------------------------------------------------- platform
 
 model Notification {
-  id         String    @id @default(uuid()) @db.Uuid
-  businessId String    @db.Uuid
-  userId     String?   @db.Uuid
+  id         String    @id @default(uuid()) @db.Char(36)
+  businessId String    @db.Char(36)
+  userId     String?   @db.Char(36)
   type       String    @db.VarChar(60)
   title      String    @db.VarChar(160)
   body       String    @db.Text
-  readAt     DateTime? @db.Timestamptz(6)
-  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  readAt     DateTime? @db.DateTime(3)
+  createdAt  DateTime  @default(now()) @db.DateTime(3)
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
   user     User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -658,16 +658,16 @@ model Notification {
 }
 
 model AuditLog {
-  id         String   @id @default(uuid()) @db.Uuid
-  businessId String   @db.Uuid
-  userId     String?  @db.Uuid
+  id         String   @id @default(uuid()) @db.Char(36)
+  businessId String   @db.Char(36)
+  userId     String?  @db.Char(36)
   action     String   @db.VarChar(80)
   entityType String   @db.VarChar(60)
   entityId   String?  @db.VarChar(64)
   before     Json?
   after      Json?
   ipAddress  String?  @db.VarChar(64)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.DateTime(3)
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
   user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -677,19 +677,19 @@ model AuditLog {
 }
 
 model SyncRecord {
-  id          String     @id @default(uuid()) @db.Uuid
-  businessId  String     @db.Uuid
-  branchId    String     @db.Uuid
+  id          String     @id @default(uuid()) @db.Char(36)
+  businessId  String     @db.Char(36)
+  branchId    String     @db.Char(36)
   deviceId    String     @db.VarChar(64)
-  clientUuid  String     @db.Uuid // idempotency key of the queued transaction
+  clientUuid  String     @db.Char(36) // idempotency key of the queued transaction
   entityType  String     @db.VarChar(60)
   status      SyncStatus @default(PENDING)
   attempts    Int        @default(0)
   lastError   String?    @db.Text
   payload     Json
-  processedAt DateTime?  @db.Timestamptz(6)
-  createdAt   DateTime   @default(now()) @db.Timestamptz(6)
-  updatedAt   DateTime   @updatedAt @db.Timestamptz(6)
+  processedAt DateTime?  @db.DateTime(3)
+  createdAt   DateTime   @default(now()) @db.DateTime(3)
+  updatedAt   DateTime   @updatedAt @db.DateTime(3)
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
 

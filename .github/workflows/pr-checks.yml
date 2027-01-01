@@ -17,19 +17,20 @@ jobs:
     name: Backend (TypeScript)
     runs-on: ubuntu-latest
     env:
-      TEST_DATABASE_URL: postgresql://storepilot:storepilot_ci@localhost:5432/storepilot_test?schema=public
-      DATABASE_URL: postgresql://storepilot:storepilot_ci@localhost:5432/storepilot_test?schema=public
+      TEST_DATABASE_URL: mysql://storepilot:storepilot_ci@127.0.0.1:3306/storepilot_test
+      DATABASE_URL: mysql://storepilot:storepilot_ci@127.0.0.1:3306/storepilot_test
     services:
-      postgres:
-        image: postgres:16-alpine
+      mysql:
+        image: mysql:8.0
         env:
-          POSTGRES_DB: storepilot_test
-          POSTGRES_USER: storepilot
-          POSTGRES_PASSWORD: storepilot_ci
+          MYSQL_DATABASE: storepilot_test
+          MYSQL_USER: storepilot
+          MYSQL_PASSWORD: storepilot_ci
+          MYSQL_ROOT_PASSWORD: storepilot_root_ci
         ports:
-          - 5432:5432
+          - 3306:3306
         options: >-
-          --health-cmd "pg_isready -U storepilot -d storepilot_test"
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -u storepilot -pstorepilot_ci --silent"
           --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
@@ -48,7 +49,7 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm test
-      - name: Integration tests (PostgreSQL)
+      - name: Integration tests (MySQL)
         run: npm run test:integration
       - name: Build
         run: npm run build

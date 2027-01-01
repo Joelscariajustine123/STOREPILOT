@@ -40,8 +40,8 @@ export class InventoryService {
       ...(query.q
         ? {
             OR: [
-              { name: { contains: query.q, mode: 'insensitive' } },
-              { sku: { contains: query.q, mode: 'insensitive' } },
+              { name: { contains: query.q } },
+              { sku: { contains: query.q } },
             ],
           }
         : {}),
@@ -51,8 +51,8 @@ export class InventoryService {
     if (query.lowStockOnly) {
       // Low stock compares two columns (quantity and reorder level), which Prisma cannot express.
       const rows = await this.db.$queryRaw<{ id: string }[]>`
-        SELECT "id" FROM "Inventory"
-        WHERE "branchId" = ${branchId}::uuid AND "reorderLevel" > 0 AND "quantity" <= "reorderLevel"`;
+        SELECT id FROM Inventory
+        WHERE branchId = ${branchId} AND reorderLevel > 0 AND quantity <= reorderLevel`;
       where = { id: { in: rows.map((r) => r.id) }, product: productFilter };
     }
 
@@ -65,7 +65,7 @@ export class InventoryService {
         take: query.pageSize,
       }),
       this.db.inventory.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
 
     return {
       items: rows.map((row) => ({
@@ -119,7 +119,7 @@ export class InventoryService {
         note: input.note ?? null,
         createdById: actor.userId,
       }),
-    );
+     { isolationLevel: 'ReadCommitted' });
     const quantityAfter = result.quantity;
 
     await this.audit.record({
@@ -191,7 +191,7 @@ export class InventoryService {
         take: query.pageSize,
       }),
       this.db.stockMovement.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     return {
       items: rows.map((m) => ({
         id: m.id,

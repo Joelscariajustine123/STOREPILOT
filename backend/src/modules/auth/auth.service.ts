@@ -151,7 +151,7 @@ export class AuthService {
       this.db.user.update({ where: { id: user.id }, data: { passwordHash } }),
       // Sign out every other device: all existing refresh tokens are revoked.
       this.db.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     await this.audit.record({
       businessId: user.businessId,
       userId: user.id,

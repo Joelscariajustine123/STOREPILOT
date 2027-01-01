@@ -30,7 +30,7 @@ export class CustomersService {
       ...(query.q
         ? {
             OR: [
-              { name: { contains: query.q, mode: 'insensitive' } },
+              { name: { contains: query.q } },
               { phone: { contains: query.q } },
             ],
           }
@@ -39,7 +39,7 @@ export class CustomersService {
     const [rows, total] = await this.db.$transaction([
       this.db.customer.findMany({ where, orderBy: { name: 'asc' }, skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
       this.db.customer.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     const items = await Promise.all(rows.map(async (c) => toCustomerView(c, await this.outstanding(this.db, c.id))));
     return { items, page: query.page, pageSize: query.pageSize, total };
   }
@@ -102,7 +102,7 @@ export class CustomersService {
   /** Records money received. Cannot exceed the outstanding balance. Serialised by a row lock. */
   async collect(actor: AuthPrincipal, customerId: string, input: z.infer<typeof collectionSchema>, ip?: string) {
     const result = await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "Customer" WHERE "id" = ${customerId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM Customer WHERE id = ${customerId} FOR UPDATE`;
       await this.requireCustomer(actor.businessId, customerId, tx);
 
       const owed = await this.outstanding(tx, customerId);
@@ -121,7 +121,7 @@ export class CustomersService {
         },
       });
       return { balanceAfter };
-    });
+    }, { isolationLevel: 'ReadCommitted' });
 
     await this.audit.record({
       businessId: actor.businessId,
@@ -146,7 +146,7 @@ export class CustomersService {
         take: query.pageSize,
       }),
       this.db.customerLedger.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     return {
       items: rows.map((r) => ({
         id: r.id,

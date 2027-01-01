@@ -135,7 +135,7 @@ export class ProductsService {
   }
 
   private async assertCategoryNameFree(businessId: string, parentId: string | null, name: string, exceptId?: string) {
-    // PostgreSQL treats NULL parents as distinct in unique indexes, so check root names explicitly.
+    // Unique indexes treat NULL parents as distinct, so check root names explicitly.
     const clash = await this.db.category.findFirst({
       where: { businessId, parentId, name, ...(exceptId ? { NOT: { id: exceptId } } : {}) },
       select: { id: true },
@@ -202,8 +202,8 @@ export class ProductsService {
       ...(query.q
         ? {
             OR: [
-              { name: { contains: query.q, mode: 'insensitive' } },
-              { sku: { contains: query.q, mode: 'insensitive' } },
+              { name: { contains: query.q } },
+              { sku: { contains: query.q } },
               { barcodes: { some: { code: query.q } } },
             ],
           }
@@ -218,7 +218,7 @@ export class ProductsService {
         take: query.pageSize,
       }),
       this.db.product.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     return { items: rows.map(toProductView), page: query.page, pageSize: query.pageSize, total };
   }
 
@@ -338,7 +338,7 @@ export class ProductsService {
         if (priceChanged) {
           await tx.productPrice.create({ data: { productId: id, mrp: nextMrp, sellingPrice: nextSelling } });
         }
-      });
+      }, { isolationLevel: 'ReadCommitted' });
     } catch (err) {
       if (isUniqueViolation(err)) throw AppError.conflict('The SKU or one of the barcodes is already in use');
       throw err;

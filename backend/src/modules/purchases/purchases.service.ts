@@ -132,7 +132,7 @@ export class PurchasesService {
         select: purchaseSummarySelect,
       }),
       this.db.purchase.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     return { items: rows.map(toSummary), page: query.page, pageSize: query.pageSize, total };
   }
 
@@ -150,7 +150,7 @@ export class PurchasesService {
   /** ORDERED -> RECEIVED. Posts stock for every line and makes the invoice payable. */
   async receive(actor: AuthPrincipal, id: string, ip?: string) {
     const outcome = await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "Purchase" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM Purchase WHERE id = ${id} FOR UPDATE`;
       const purchase = await tx.purchase.findFirst({
         where: { id, businessId: actor.businessId },
         include: { items: true },
@@ -189,7 +189,7 @@ export class PurchasesService {
         data: { status: 'RECEIVED' },
         include: { items: { orderBy: { id: 'asc' } } },
       });
-    });
+    }, { isolationLevel: 'ReadCommitted' });
 
     await this.audit.record({
       businessId: actor.businessId,
@@ -206,14 +206,14 @@ export class PurchasesService {
   /** ORDERED -> CANCELLED. Received purchases cannot be cancelled. */
   async cancel(actor: AuthPrincipal, id: string, ip?: string) {
     const outcome = await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "Purchase" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM Purchase WHERE id = ${id} FOR UPDATE`;
       const purchase = await tx.purchase.findFirst({ where: { id, businessId: actor.businessId } });
       if (!purchase || (actor.branchId && purchase.branchId !== actor.branchId)) {
         throw AppError.notFound('Purchase not found');
       }
       if (purchase.status !== 'ORDERED') throw AppError.conflict(`Purchase is ${purchase.status.toLowerCase()} and cannot be cancelled`);
       return tx.purchase.update({ where: { id }, data: { status: 'CANCELLED' } });
-    });
+    }, { isolationLevel: 'ReadCommitted' });
     await this.audit.record({
       businessId: actor.businessId,
       userId: actor.userId,

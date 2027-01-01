@@ -42,7 +42,7 @@ export class SuppliersService {
       ...(query.q
         ? {
             OR: [
-              { name: { contains: query.q, mode: 'insensitive' } },
+              { name: { contains: query.q } },
               { gstin: { contains: query.q.toUpperCase() } },
               { phone: { contains: query.q } },
             ],
@@ -52,7 +52,7 @@ export class SuppliersService {
     const [rows, total] = await this.db.$transaction([
       this.db.supplier.findMany({ where, orderBy: { name: 'asc' }, skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
       this.db.supplier.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     const items = await Promise.all(rows.map(async (s) => toSupplierView(s, await payableBalance(this.db, s.id))));
     return { items, page: query.page, pageSize: query.pageSize, total };
   }
@@ -106,7 +106,7 @@ export class SuppliersService {
    */
   async pay(actor: AuthPrincipal, supplierId: string, input: z.infer<typeof supplierPaymentSchema>, ip?: string) {
     const result = await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "Supplier" WHERE "id" = ${supplierId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM Supplier WHERE id = ${supplierId} FOR UPDATE`;
       const supplier = await tx.supplier.findFirst({ where: { id: supplierId, businessId: actor.businessId }, select: { id: true } });
       if (!supplier) throw AppError.notFound('Supplier not found');
 
@@ -142,7 +142,7 @@ export class SuppliersService {
         },
       });
       return { payment, payable: await payableBalance(tx, supplierId) };
-    });
+    }, { isolationLevel: 'ReadCommitted' });
 
     await this.audit.record({
       businessId: actor.businessId,

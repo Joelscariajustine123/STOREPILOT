@@ -4,7 +4,7 @@ import type { Database } from '../../database/prisma.js';
 import { AppError } from '../../common/errors/app-error.js';
 import type { AuditService } from '../audit/audit.service.js';
 import type { AuthPrincipal } from '../auth/auth.types.js';
-import { applyStockChange } from '../inventory/stock-ledger.js';
+import { applyStockChange, compareBatchesForSale } from '../inventory/stock-ledger.js';
 import type { TransferCreateInput, ListTransfersQuery } from './transfers.schemas.js';
 
 /** One piece of a transfer: a quantity taken from one batch (or none for untracked products). */
@@ -66,7 +66,7 @@ export class TransfersService {
           create: { branchId, productId: product.id, quantity: 0 },
           update: {},
         });
-        await tx.$queryRaw`SELECT "id" FROM "Inventory" WHERE "branchId" = ${branchId}::uuid AND "productId" = ${product.id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM Inventory WHERE branchId = ${branchId} AND productId = ${product.id} FOR UPDATE`;
       }
 
       const portions = await this.allocate(tx, from.id, product.id, product.trackBatches, quantity);
@@ -100,7 +100,7 @@ export class TransfersService {
           createdById: actor.userId,
         },
       });
-    });
+    }, { isolationLevel: 'ReadCommitted' });
 
     await this.audit.record({
       businessId: actor.businessId,
@@ -126,10 +126,14 @@ export class TransfersService {
   ): Promise<Portion[]> {
     if (!trackBatches) return [{ quantity, batchNumber: null, expiryDate: null }];
 
-    const batches = await tx.batch.findMany({
+    const batches = (await tx.batch.findMany({
       where: { branchId: fromBranchId, productId, quantity: { gt: 0 } },
-      orderBy: [{ expiryDate: { sort: 'asc', nulls: 'last' } }, { batchNumber: 'asc' }],
-    });
+    })).sort((a, b) =>
+      compareBatchesForSale(
+        { expiryDate: a.expiryDate, tieBreak: a.batchNumber },
+        { expiryDate: b.expiryDate, tieBreak: b.batchNumber },
+      ),
+    );
     const available = batches.reduce((sum, b) => sum.plus(b.quantity), new Prisma.Decimal(0));
     if (available.lessThan(quantity)) {
       throw new AppError(409, 'INSUFFICIENT_STOCK', 'Not enough stock in this branch to send that quantity');

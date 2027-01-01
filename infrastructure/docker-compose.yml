@@ -3,20 +3,21 @@
 name: storepilot
 
 services:
-  postgres:
-    image: postgres:16-alpine
+  mysql:
+    image: mysql:8.0
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-storepilot}
-      POSTGRES_USER: ${POSTGRES_USER:-storepilot}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infrastructure/.env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-storepilot}
+      MYSQL_USER: ${MYSQL_USER:-storepilot}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in infrastructure/.env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in infrastructure/.env}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysqldata:/var/lib/mysql
     ports:
-      # Bound to localhost only; never expose PostgreSQL publicly.
-      - "127.0.0.1:5432:5432"
+      # Bound to localhost only; never expose MySQL publicly.
+      - "127.0.0.1:3306:3306"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u $${MYSQL_USER} -p$${MYSQL_PASSWORD} --silent"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,7 +28,7 @@ services:
       dockerfile: Dockerfile
       target: migrate
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
     env_file:
       - ../backend/.env
@@ -40,7 +41,7 @@ services:
       target: runtime
     restart: unless-stopped
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
     env_file:
       - ../backend/.env
@@ -51,4 +52,4 @@ services:
       - "127.0.0.1:4000:4000"
 
 volumes:
-  pgdata:
+  mysqldata:

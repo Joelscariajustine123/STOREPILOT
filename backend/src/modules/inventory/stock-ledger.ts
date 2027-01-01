@@ -1,6 +1,25 @@
 import { Prisma, type StockMovementType } from '@prisma/client';
 import { AppError } from '../../common/errors/app-error.js';
 
+/**
+ * Earliest expiry first, batches with no expiry last, then the given tie-break key.
+ * MySQL cannot sort NULLs last in the query, so the order is applied here.
+ */
+export function compareBatchesForSale(
+  a: { expiryDate: Date | null; tieBreak: string },
+  b: { expiryDate: Date | null; tieBreak: string },
+): number {
+  if (a.expiryDate && b.expiryDate) {
+    const diff = a.expiryDate.getTime() - b.expiryDate.getTime();
+    if (diff !== 0) return diff;
+  } else if (a.expiryDate) {
+    return -1;
+  } else if (b.expiryDate) {
+    return 1;
+  }
+  return a.tieBreak < b.tieBreak ? -1 : a.tieBreak > b.tieBreak ? 1 : 0;
+}
+
 export interface StockChange {
   branchId: string;
   productId: string;
@@ -35,7 +54,7 @@ export async function applyStockChange(
     create: { branchId, productId, quantity: 0 },
     update: {},
   });
-  await tx.$queryRaw`SELECT "id" FROM "Inventory" WHERE "id" = ${inventory.id}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM Inventory WHERE id = ${inventory.id} FOR UPDATE`;
   const locked = await tx.inventory.findUniqueOrThrow({ where: { id: inventory.id } });
 
   let batchId: string | null = null;

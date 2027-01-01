@@ -32,7 +32,7 @@ export class CashRegistersService {
       return tx.cashRegister.create({
         data: { businessId: actor.businessId, branchId, cashierId: actor.userId, openingCash: input.openingCash },
       });
-    });
+    }, { isolationLevel: 'ReadCommitted' });
     await this.audit.record({
       businessId: actor.businessId,
       userId: actor.userId,
@@ -47,7 +47,7 @@ export class CashRegistersService {
 
   async close(actor: AuthPrincipal, id: string, input: z.infer<typeof closeRegisterSchema>, ip?: string) {
     const result = await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "CashRegister" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM CashRegister WHERE id = ${id} FOR UPDATE`;
       const register = await tx.cashRegister.findFirst({ where: { id, businessId: actor.businessId } });
       if (!register || (actor.branchId && register.branchId !== actor.branchId)) {
         throw AppError.notFound('Cash register not found');
@@ -79,7 +79,7 @@ export class CashRegistersService {
         },
       });
       return closed;
-    });
+    }, { isolationLevel: 'ReadCommitted' });
 
     await this.audit.record({
       businessId: actor.businessId,
@@ -108,7 +108,7 @@ export class CashRegistersService {
         take: query.pageSize,
       }),
       this.db.cashRegister.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     return {
       items: rows.map((r) => toView(r, r.expectedCash)),
       page: query.page,

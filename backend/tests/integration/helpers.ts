@@ -14,10 +14,19 @@ export function createTestClient(): PrismaClient {
 
 /** Removes all rows from every application table (never run against a non-test database). */
 export async function truncateAll(prisma: PrismaClient): Promise<void> {
-  const tables = await prisma.$queryRaw<{ tablename: string }[]>`
-    SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
-  if (tables.length === 0) return;
-  const list = tables.map((t) => `"public"."${t.tablename}"`).join(', ');
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+  // One interactive transaction keeps the foreign-key switch on the same connection.
+  await prisma.$transaction(async (tx) => {
+    const tables = await tx.$queryRaw<{ table_name: string }[]>`
+      SELECT TABLE_NAME AS table_name FROM information_schema.tables
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME <> '_prisma_migrations'`;
+    if (tables.length === 0) return;
+    await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
+    try {
+      for (const t of tables) {
+        await tx.$executeRawUnsafe(`TRUNCATE TABLE \`${t.table_name.replace(/`/g, '')}\``);
+      }
+    } finally {
+      await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1');
+    }
+  });
 }

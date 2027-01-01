@@ -62,7 +62,7 @@ export class ExpensesService {
       }),
       this.db.expense.count({ where }),
       this.db.expense.aggregate({ where, _sum: { amount: true } }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     return {
       items: rows.map(toView),
       page: query.page,

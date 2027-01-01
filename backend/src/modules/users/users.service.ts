@@ -56,8 +56,8 @@ export class UsersService {
       ...(query.q
         ? {
             OR: [
-              { name: { contains: query.q, mode: 'insensitive' } },
-              { email: { contains: query.q, mode: 'insensitive' } },
+              { name: { contains: query.q } },
+              { email: { contains: query.q } },
             ],
           }
         : {}),
@@ -71,7 +71,7 @@ export class UsersService {
         take: query.pageSize,
       }),
       this.db.user.count({ where }),
-    ]);
+    ], { isolationLevel: 'ReadCommitted' });
     return { items: rows.map(toView), page: query.page, pageSize: query.pageSize, total };
   }
 
@@ -162,7 +162,7 @@ export class UsersService {
         await tx.refreshToken.updateMany({ where: { userId: target.id, revokedAt: null }, data: { revokedAt: new Date() } });
       }
       return row;
-    });
+    }, { isolationLevel: 'ReadCommitted' });
 
     await this.audit.record({
       businessId: actor.businessId,
