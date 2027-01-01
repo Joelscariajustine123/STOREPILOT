@@ -68,6 +68,18 @@ const PRODUCTS: DemoProduct[] = [
 
 const REORDER_LEVEL = '10';
 
+/** Brand ("company") of each demo product, so the brand filter has something to show. */
+const BRAND_BY_SKU: Record<string, string> = {
+  'DEMO-001': 'Amrit Foods', 'DEMO-002': 'Amrit Foods', 'DEMO-003': 'Sunrise Oils',
+  'DEMO-004': 'Amrit Foods', 'DEMO-005': 'Amrit Foods', 'DEMO-006': 'Amrit Foods',
+  'DEMO-007': 'Kettle Gold', 'DEMO-008': 'Kettle Gold', 'DEMO-009': 'Sunrise Dairy',
+  'DEMO-010': 'Sunrise Dairy', 'DEMO-011': 'Sunrise Dairy', 'DEMO-012': 'Sunrise Dairy',
+  'DEMO-013': 'Bakehouse', 'DEMO-014': 'Nova Snacks', 'DEMO-015': 'Nova Snacks',
+  'DEMO-016': 'Fizzline', 'DEMO-017': 'Fizzline', 'DEMO-018': 'CleanCo',
+  'DEMO-019': 'CleanCo', 'DEMO-020': 'CleanCo',
+};
+const BRANDS = [...new Set(Object.values(BRAND_BY_SKU))].sort();
+
 async function main(): Promise<void> {
   const prisma = createPrismaClient(process.env.DATABASE_URL ?? '');
   try {
@@ -93,6 +105,12 @@ async function main(): Promise<void> {
         },
       });
 
+      const brandIds = new Map<string, string>();
+      for (const name of BRANDS) {
+        const brand = await tx.brand.create({ data: { businessId: business.id, name } });
+        brandIds.set(name, brand.id);
+      }
+
       const categoryIds = new Map<string, string>();
       for (const name of CATEGORIES) {
         const category = await tx.category.create({ data: { businessId: business.id, name } });
@@ -104,6 +122,7 @@ async function main(): Promise<void> {
           data: {
             businessId: business.id,
             categoryId: categoryIds.get(item.category) ?? null,
+            brandId: brandIds.get(BRAND_BY_SKU[item.sku] ?? '') ?? null,
             sku: item.sku,
             name: item.name,
             hsnCode: item.hsnCode,
