@@ -13,7 +13,13 @@ const api = '/api/v1';
  * Routes that may be reached without signing in. Everything else must refuse an anonymous caller.
  * Logout is public on purpose: it revokes a session from its refresh token, not from an access token.
  */
-const PUBLIC = new Set(['GET /health', 'POST /auth/login', 'POST /auth/refresh', 'POST /auth/logout']);
+const PUBLIC = new Set([
+  'GET /health',
+  'POST /auth/login',
+  'POST /auth/refresh',
+  'POST /auth/logout',
+  'POST /admin/auth/login',
+]);
 
 /** Every route the API serves, read from the Express router so a new route cannot skip this check. */
 function apiRoutes(): Array<{ method: string; path: string }> {

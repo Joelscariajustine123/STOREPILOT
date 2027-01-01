@@ -23,7 +23,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "db:bootstrap": "tsx scripts/create-business.ts"
+    "db:bootstrap": "tsx scripts/create-business.ts",
+    "admin:bootstrap": "tsx scripts/create-platform-admin.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

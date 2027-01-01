@@ -21,6 +21,11 @@ enum BranchStatus {
   INACTIVE
 }
 
+enum BusinessStatus {
+  ACTIVE
+  SUSPENDED // removed from service by a platform admin: no sign-in, data kept for records
+}
+
 enum PurchaseStatus {
   ORDERED
   RECEIVED
@@ -75,15 +80,16 @@ enum SyncStatus {
 // ---------------------------------------------------------------- tenancy and access
 
 model Business {
-  id        String   @id @default(uuid()) @db.Char(36)
-  code      String   @unique @db.VarChar(40) // tenant selector used at login; lowercase a-z, 0-9, hyphen
-  name      String   @db.VarChar(160)
-  gstin     String?  @db.VarChar(15)
-  phone     String?  @db.VarChar(20)
-  email     String?  @db.VarChar(254)
-  address   String?  @db.Text
-  createdAt DateTime @default(now()) @db.DateTime(3)
-  updatedAt DateTime @updatedAt @db.DateTime(3)
+  id        String         @id @default(uuid()) @db.Char(36)
+  code      String         @unique @db.VarChar(40) // tenant selector used at login; lowercase a-z, 0-9, hyphen
+  name      String         @db.VarChar(160)
+  status    BusinessStatus @default(ACTIVE)
+  gstin     String?        @db.VarChar(15)
+  phone     String?        @db.VarChar(20)
+  email     String?        @db.VarChar(254)
+  address   String?        @db.Text
+  createdAt DateTime       @default(now()) @db.DateTime(3)
+  updatedAt DateTime       @updatedAt @db.DateTime(3)
 
   branches       Branch[]
   stockTransfers StockTransfer[]
@@ -159,6 +165,22 @@ model RolePermission {
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
+}
+
+/**
+ * Platform operators who manage businesses. Separate from tenant users: never used for business data.
+ */
+model PlatformAdmin {
+  id                  String    @id @default(uuid()) @db.Char(36)
+  email               String    @unique @db.VarChar(254)
+  name                String    @db.VarChar(120)
+  passwordHash        String    @db.VarChar(255)
+  isActive            Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime? @db.DateTime(3)
+  lastLoginAt         DateTime? @db.DateTime(3)
+  createdAt           DateTime  @default(now()) @db.DateTime(3)
+  updatedAt           DateTime  @updatedAt @db.DateTime(3)
 }
 
 model User {

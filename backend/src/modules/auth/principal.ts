@@ -5,6 +5,7 @@ import type { AuthPrincipal, UserProfile } from './auth.types.js';
 /** Loads role and permissions in one query. */
 export const accessInclude = {
   role: { include: { permissions: { include: { permission: true } } } },
+  business: { select: { status: true } },
 } satisfies Prisma.UserInclude;
 
 export type UserWithAccess = Prisma.UserGetPayload<{ include: typeof accessInclude }>;
@@ -36,6 +37,6 @@ export function toProfile(principal: AuthPrincipal): UserProfile {
 /** Returns the principal for an active user, or null if the user is missing or deactivated. */
 export async function loadPrincipal(db: Database, userId: string): Promise<AuthPrincipal | null> {
   const user = await db.user.findUnique({ where: { id: userId }, include: accessInclude });
-  if (!user || !user.isActive) return null;
+  if (!user || !user.isActive || user.business.status !== 'ACTIVE') return null;
   return toPrincipal(user);
 }

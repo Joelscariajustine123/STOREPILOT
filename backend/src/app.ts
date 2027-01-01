@@ -1,3 +1,6 @@
+import { createPlatformRouter } from './modules/platform/platform.routes.js';
+import { PlatformService } from './modules/platform/platform.service.js';
+import { authenticatePlatform } from './modules/platform/platform.middleware.js';
 import cors from 'cors';
 import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
@@ -7,7 +10,7 @@ import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 import type { AppConfig } from './config/env.js';
 import { durationToSeconds } from './config/duration.js';
-import { API_PREFIX } from './config/constants.js';
+import { API_PREFIX, PLATFORM_AUDIENCE, PLATFORM_TOKEN_TTL } from './config/constants.js';
 import type { Logger } from './common/logging/logger.js';
 import { errorHandler, notFoundHandler } from './common/middleware/error-handler.js';
 import { authenticate as authenticateMiddleware } from './common/middleware/authorization.js';
@@ -133,6 +136,26 @@ function mountPersistenceModules(app: Express, config: AppConfig, db: Database, 
     createAuthRouter({
       controller: new AuthController(authService),
       authenticate,
+      loginRateLimitMax: config.AUTH_RATE_LIMIT_MAX,
+    }),
+  );
+
+  // Platform operators: separate token audience and a shorter login lifetime than tenant sessions.
+  const adminTokens = new AccessTokenService(
+    config.JWT_ACCESS_SECRET,
+    PLATFORM_TOKEN_TTL,
+    durationToSeconds(PLATFORM_TOKEN_TTL),
+    PLATFORM_AUDIENCE,
+  );
+  const platformService = new PlatformService(db, adminTokens, audit, {
+    maxFailedLogins: config.MAX_FAILED_LOGINS,
+    lockoutMinutes: config.LOCKOUT_MINUTES,
+  });
+  app.use(
+    API_PREFIX,
+    createPlatformRouter({
+      service: platformService,
+      authenticate: authenticatePlatform(platformService, adminTokens),
       loginRateLimitMax: config.AUTH_RATE_LIMIT_MAX,
     }),
   );

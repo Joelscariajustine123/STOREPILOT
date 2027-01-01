@@ -71,6 +71,10 @@ export class AuthService {
       throw new AppError(403, 'ACCOUNT_DISABLED', 'This account has been deactivated');
     }
 
+    if (user.business.status !== 'ACTIVE') {
+      throw new AppError(403, 'BUSINESS_SUSPENDED', 'This business is not active. Contact StorePilot support.');
+    }
+
     await this.db.user.update({
       where: { id: user.id },
       data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },

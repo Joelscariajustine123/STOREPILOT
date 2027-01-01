@@ -16,6 +16,7 @@ export class AccessTokenService {
     secret: string,
     private readonly ttl: string,
     private readonly ttlSeconds: number,
+    private readonly audience: string = AUDIENCE,
   ) {
     this.key = new TextEncoder().encode(secret);
   }
@@ -29,7 +30,7 @@ export class AccessTokenService {
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setSubject(userId)
       .setIssuer(ISSUER)
-      .setAudience(AUDIENCE)
+      .setAudience(this.audience)
       .setIssuedAt()
       .setExpirationTime(this.ttl)
       .setJti(randomUUID())
@@ -40,7 +41,7 @@ export class AccessTokenService {
     try {
       const { payload } = await jwtVerify(token, this.key, {
         issuer: ISSUER,
-        audience: AUDIENCE,
+        audience: this.audience,
         algorithms: ['HS256'],
       });
       if (!payload.sub) throw new Error('missing subject');
