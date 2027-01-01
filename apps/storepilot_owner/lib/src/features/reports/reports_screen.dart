@@ -28,6 +28,12 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           PeriodChips(selected: _period, onChanged: (p) => setState(() => _period = p)),
+          const SizedBox(height: 8),
+          Text(
+            'Periods are UTC calendar days ($_period). Sales made late in the evening local time may fall on the next day.',
+            key: const Key('periodNote'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           const SizedBox(height: 16),
           Text('Profit and loss', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),

@@ -70,7 +70,33 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, __) => const Center(child: Text('Stock could not be loaded')),
                 data: (rows) {
-                  if (rows.isEmpty) return const Center(child: Text('No products match'));
+                  if (rows.isEmpty) {
+                    final filtering = _query.trim().isNotEmpty || _lowOnly;
+                    return Center(
+                      key: const Key('stockEmpty'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(filtering ? Icons.search_off : Icons.inventory_2_outlined, size: 48),
+                            const SizedBox(height: 12),
+                            Text(
+                              filtering ? 'No products match your search' : 'No products on this till yet',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              filtering
+                                  ? 'Try a different name or SKU, or turn off "Low stock only".'
+                                  : 'Products are added on the server and appear here after the till syncs.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
                   return ListView(
                     children: [
                       for (final row in rows)
