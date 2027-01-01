@@ -6,7 +6,7 @@ import { passwordSchema } from '../../src/modules/auth/auth.schemas.js';
 describe('password hashing', () => {
   it('verifies the correct password and rejects others', async () => {
     const hash = await hashPassword('Correct-horse-1');
-    expect(hash.startsWith('$argon2id$')).toBe(true);
+    expect(hash.startsWith('$scrypt$')).toBe(true);
     await expect(verifyPassword(hash, 'Correct-horse-1')).resolves.toBe(true);
     await expect(verifyPassword(hash, 'Wrong-horse-1')).resolves.toBe(false);
   });

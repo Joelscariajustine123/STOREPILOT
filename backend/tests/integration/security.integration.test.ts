@@ -202,6 +202,6 @@ describe('response hardening', () => {
     const res = await request(app).get(`${api}/users`).set('Authorization', `Bearer ${ownerA}`);
     expect(res.status).toBe(200);
     const text = JSON.stringify(res.body);
-    expect(text).not.toMatch(/passwordHash|password_hash|\$argon2/);
+    expect(text).not.toMatch(/passwordHash|password_hash|\$scrypt\$/);
   });
 });

@@ -6,7 +6,7 @@ FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
-# Install scripts are required: argon2 and Prisma ship native or generated code.
+# Install scripts are required: Prisma ships generated code and engines.
 RUN npm ci && npx prisma generate
 
 # Compile TypeScript and strip dev dependencies (keeps the generated Prisma client).
