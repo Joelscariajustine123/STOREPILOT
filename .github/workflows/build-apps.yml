@@ -35,6 +35,9 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Generate code for the shared core package
+        working-directory: packages/storepilot_core
+        run: flutter pub get && dart run build_runner build --delete-conflicting-outputs
       - run: flutter pub get
       - name: Generate code
         run: dart run build_runner build --delete-conflicting-outputs
@@ -58,6 +61,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Generate code for the shared core package
+        working-directory: packages/storepilot_core
+        shell: bash
+        run: flutter pub get && dart run build_runner build --delete-conflicting-outputs
       - run: flutter pub get
         shell: bash
       - name: Generate code
