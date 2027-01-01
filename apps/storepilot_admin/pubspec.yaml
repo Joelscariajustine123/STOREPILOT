@@ -1,0 +1,26 @@
+name: storepilot_admin
+description: StorePilot Admin - platform console for adding, suspending and reviewing businesses.
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  material_ui: ^1.14.0
+  storepilot_core:
+    path: ../../packages/storepilot_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.17.2
+
+flutter:
+  uses-material-design: true

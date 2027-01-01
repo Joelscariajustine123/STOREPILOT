@@ -64,6 +64,7 @@ jobs:
           - packages/storepilot_core
           - apps/storepilot_pos
           - apps/storepilot_owner
+          - apps/storepilot_admin
     defaults:
       run:
         working-directory: ${{ matrix.package }}
