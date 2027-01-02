@@ -8,18 +8,30 @@ class AccessDeniedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Your role does not have access to this application.'),
-            const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),
-              child: const Text('Sign out'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.lock_outline, size: 56, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(height: 16),
+              Text('Access not available', style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text(
+                'Your role does not have access to this application.',
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              OutlinedButton(
+                onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),
+                child: const Text('Sign out'),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -58,9 +58,21 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (user != null)
-            Text('Welcome, ${user.name}', key: const Key('welcome'), style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
+          if (user != null) ...[
+            Text(
+              'Welcome, ${user.name}',
+              key: const Key('welcome'),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Here is how your business is doing',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+          const SizedBox(height: 16),
           PeriodChips(selected: _period, onChanged: (p) => setState(() => _period = p)),
           const SizedBox(height: 16),
           _card(
@@ -135,16 +147,23 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
 
   /// One card: loading, failure, or the rendered value. Forbidden shows a short note instead of an error.
   Widget _card<T>(String key, String title, AsyncValue<Result<T>> async, Widget Function(T value) render) {
+    final theme = Theme.of(context);
     return Card(
       key: Key(key),
       margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
+            Text(
+              title,
+              style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 10),
             async.when(
               loading: () => const LinearProgressIndicator(),
               error: (_, __) => const Text('Could not load this figure'),

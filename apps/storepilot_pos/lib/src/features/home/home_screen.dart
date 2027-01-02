@@ -33,45 +33,42 @@ class PosHomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: ListView(
-          children: [
-            if (user != null) Text('Signed in as ${user.name} (${user.role})', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 16),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.sync),
-                title: const Text('Synchronisation'),
-                subtitle: openSync.when(
-                  data: (count) => Text(count == 0 ? 'All transactions are synced' : '$count waiting to sync'),
-                  loading: () => const Text('Checking…'),
-                  error: (_, __) => const Text('Unavailable'),
-                ),
-                trailing: TextButton(
-                  key: const Key('syncNow'),
-                  onPressed: () => _syncNow(context, ref),
-                  child: const Text('Sync now'),
-                ),
-              ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          if (user != null) ...[
+            Text(
+              'Hello, ${user.name}',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('newBill'),
-              onPressed: () => context.go('/billing'),
-              icon: const Icon(Icons.point_of_sale),
-              label: const Text('New bill'),
+            const SizedBox(height: 4),
+            Text(
+              user.role,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
             ),
-            const SizedBox(height: 12),
-            if (user?.can(Permissions.inventoryRead) ?? false)
-              OutlinedButton.icon(
-                key: const Key('openStock'),
-                onPressed: () => context.go('/products'),
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: const Text('Products and stock'),
-              ),
+            const SizedBox(height: 20),
           ],
-        ),
+          _SyncCard(openSync: openSync, onSync: () => _syncNow(context, ref)),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            key: const Key('newBill'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72), textStyle: const TextStyle(fontSize: 18)),
+            onPressed: () => context.go('/billing'),
+            icon: const Icon(Icons.point_of_sale, size: 28),
+            label: const Text('New bill'),
+          ),
+          const SizedBox(height: 12),
+          if (user?.can(Permissions.inventoryRead) ?? false)
+            OutlinedButton.icon(
+              key: const Key('openStock'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(60)),
+              onPressed: () => context.go('/products'),
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: const Text('Products and stock'),
+            ),
+        ],
       ),
     );
   }
@@ -87,5 +84,44 @@ class PosHomeScreen extends ConsumerWidget {
       SyncReport() => 'Synced. Catalogue refreshed.',
     };
     messenger.showSnackBar(SnackBar(content: Text(text)));
+  }
+}
+
+/// Sync status with a coloured icon: green when everything is uploaded, amber when waiting.
+class _SyncCard extends StatelessWidget {
+  const _SyncCard({required this.openSync, required this.onSync});
+
+  final AsyncValue<int> openSync;
+  final VoidCallback onSync;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final pending = openSync.value ?? 0;
+    final waiting = pending > 0;
+    final color = waiting ? StorePilotColors.warning : StorePilotColors.success;
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(18, 10, 10, 10),
+        leading: CircleAvatar(
+          backgroundColor: color.withValues(alpha: 0.15),
+          child: Icon(waiting ? Icons.cloud_upload_outlined : Icons.cloud_done_outlined, color: color),
+        ),
+        title: const Text('Synchronisation', style: TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: openSync.when(
+          data: (count) => Text(count == 0 ? 'All transactions are synced' : '$count waiting to sync'),
+          loading: () => const Text('Checking…'),
+          error: (_, __) => const Text('Unavailable'),
+        ),
+        trailing: TextButton(
+          key: const Key('syncNow'),
+          onPressed: onSync,
+          child: const Text('Sync now'),
+        ),
+      ),
+    );
   }
 }
